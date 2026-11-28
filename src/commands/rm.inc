@@ -101,7 +101,6 @@ fc_cmd_rm_one:
     pop rbx
     ret
 
-; Temporary recursive-rm stage diagnostic.
 ; Recursively remove a directory without following symbolic links.
 ; RDI=directory path; RAX=0 success/-1 failure.
 ; Each stack frame owns its path, metadata, and entry-name buffers. The
@@ -222,6 +221,13 @@ fc_cmd_rm_recursive:
     jz .recursive_close_ok
     jmp .recursive_failed
 .recursive_close_ok:
+    ; Child paths reuse the working buffer. Restore this frame's directory
+    ; path before removing it.
+    lea rdi, [rsp + 64]
+    mov rsi, r12
+    mov rcx, [rsp + 9360]
+    inc rcx
+    rep movsb
     lea rdi, [rsp + 64]
     call os_rmdir
     test rax, rax

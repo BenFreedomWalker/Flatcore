@@ -126,9 +126,10 @@ fc_cmd_rmdir_version_length = $ - fc_cmd_rmdir_version_text
 fc_cmd_rm_opt_force db '--force', 0
 fc_cmd_rm_opt_dir db '--dir', 0
 fc_cmd_rm_opt_verbose db '--verbose', 0
+fc_cmd_rm_opt_recursive db '--recursive', 0
 fc_cmd_rm_opt_help db '--help', 0
 fc_cmd_rm_opt_version db '--version', 0
-fc_cmd_rm_usage_text db 'usage: rm [-dfv] [--] FILE...', 10
+fc_cmd_rm_usage_text db 'usage: rm [-dfRv] [--] FILE...', 10
 fc_cmd_rm_usage_length = $ - fc_cmd_rm_usage_text
 fc_cmd_rm_bad_option_text db 'flatcore: rm: invalid option', 10
 fc_cmd_rm_bad_option_length = $ - fc_cmd_rm_bad_option_text
@@ -142,6 +143,7 @@ fc_cmd_rm_quote_newline db 39, 10
 fc_cmd_rm_help_text db 'Usage: rm [OPTION]... FILE...', 10
                  db '  -f, --force    ignore nonexistent files', 10
                  db '  -d, --dir      remove empty directories', 10
+                 db '  -r, -R, --recursive remove directories and their contents', 10
                  db '  -v, --verbose  explain what is being done', 10
                  db '  --             end option parsing', 10
 fc_cmd_rm_help_length = $ - fc_cmd_rm_help_text

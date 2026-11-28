@@ -184,6 +184,7 @@ fi
     "$BIN" rm mkdir-blocker
     "$BIN" rm --help > rm-help.txt
     grep -q -- '--force' rm-help.txt
+    grep -q -- '--recursive' rm-help.txt
     "$BIN" rm --version > rm-version.txt
     grep -q 'Flatcore rm' rm-version.txt
     "$BIN" rm -f missing-rm-file
@@ -211,6 +212,42 @@ fi
     fi
     "$BIN" rm rm-nonempty-dir/file
     "$BIN" rm -d rm-nonempty-dir
+
+    # Recursive removal covers nested and hidden entries, and never follows links.
+    "$BIN" mkdir -p rm-recursive-tree/one/two
+    printf 'deep\n' > rm-recursive-tree/one/two/deep.txt
+    printf 'hidden\n' > rm-recursive-tree/.hidden
+    "$BIN" mkdir rm-recursive-outside
+    printf 'outside\n' > rm-recursive-outside/keep.txt
+    if ln -s ../rm-recursive-outside rm-recursive-tree/link-to-outside 2>/dev/null; then
+        "$BIN" rm -r rm-recursive-tree
+        [[ ! -e rm-recursive-tree && -f rm-recursive-outside/keep.txt ]]
+    else
+        "$BIN" rm -r rm-recursive-tree
+        [[ ! -e rm-recursive-tree ]]
+    fi
+    "$BIN" rm -R rm-recursive-outside
+    [[ ! -e rm-recursive-outside ]]
+
+    "$BIN" mkdir -p rm-recursive-long/a/b/c/d/e/f/g/h/i
+    printf 'deep\n' > rm-recursive-long/a/b/c/d/e/f/g/h/i/file
+    if "$BIN" rm -r rm-recursive-long 2>/dev/null; then
+        printf 'rm -r unexpectedly traversed beyond the iterator limit\n' >&2
+        exit 1
+    fi
+    [[ -f rm-recursive-long/a/b/c/d/e/f/g/h/i/file ]]
+    "$BIN" rm rm-recursive-long/a/b/c/d/e/f/g/h/i/file
+    "$BIN" rmdir rm-recursive-long/a/b/c/d/e/f/g/h/i
+    "$BIN" rmdir rm-recursive-long/a/b/c/d/e/f/g/h
+    "$BIN" rmdir rm-recursive-long/a/b/c/d/e/f/g
+    "$BIN" rmdir rm-recursive-long/a/b/c/d/e/f
+    "$BIN" rmdir rm-recursive-long/a/b/c/d/e
+    "$BIN" rmdir rm-recursive-long/a/b/c/d
+    "$BIN" rmdir rm-recursive-long/a/b/c
+    "$BIN" rmdir rm-recursive-long/a/b
+    "$BIN" rmdir rm-recursive-long/a
+    "$BIN" rmdir rm-recursive-long
+
     printf 'leading\n' > ./-rm-leading
     "$BIN" rm -- ./-rm-leading
     "$BIN" rm ls-dir/visible ls-dir/.hidden ls-file-one ls-file-two ./-ls-leading

@@ -1,8 +1,6 @@
 ; Shared FC64 rm implementation.
-; rm [-dfv] [--] FILE...
-; -f ignores missing operands, -d permits removal of empty directories,
-; -v reports each successful removal. Recursive removal is deliberately
-; not enabled until the shared traversal/deletion contract is in place.
+; rm [-dfRv] [--] FILE...
+; Recursive traversal uses one independent iterator per active directory.
 
 fc_cmd_rm_write:
     mov rcx, os_write
@@ -54,6 +52,15 @@ fc_cmd_rm_one:
 
     cmp dword [fc_cmd_rm_info + 36], FC_TYPE_DIRECTORY
     jne .remove_file
+    test qword [fc_cmd_rm_flags], 8
+    jz .one_empty_directory
+    mov rdi, r12
+    call fc_cmd_rm_recursive
+    test rax, rax
+    jnz .one_failed
+    xor eax, eax
+    jmp .one_done
+.one_empty_directory:
     test qword [fc_cmd_rm_flags], 2
     jz .one_failed
     mov rdi, r12
@@ -94,7 +101,148 @@ fc_cmd_rm_one:
     pop rbx
     ret
 
-; rm [-dfv] [--] FILE...
+; Recursively remove a directory without following symbolic links.
+; RDI=directory path; RAX=0 success/-1 failure.
+; Each stack frame owns its path, metadata, and entry-name buffers. The
+; backend iterator pool limits live recursion to eight directory levels.
+fc_cmd_rm_recursive:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    sub rsp, 9408
+    mov r12, rdi
+    mov rdi, r12
+    call fc_strlen
+    cmp rax, 8191
+    ja .recursive_failed
+    mov [rsp + 9360], rax
+    lea rdi, [rsp + 64]
+    mov rsi, r12
+    lea rcx, [rax + 1]
+    rep movsb
+
+    lea rdi, [rsp + 64]
+    lea rsi, [rsp + 9352]
+    call os_dir_open
+    test rax, rax
+    jnz .recursive_failed
+
+.recursive_next:
+    mov rdi, [rsp + 9352]
+    lea rsi, [rsp + 8256]
+    lea rdx, [rsp + 8320]
+    mov ecx, 1024
+    lea r8, [rsp + 9344]
+    call os_dir_next
+    test rax, rax
+    js .recursive_close_failed
+    jz .recursive_end
+
+    ; Ignore the iterator's synthetic current/parent entries.
+    cmp qword [rsp + 9344], 1
+    jne .recursive_check_parent
+    cmp byte [rsp + 8320], '.'
+    je .recursive_next
+.recursive_check_parent:
+    cmp qword [rsp + 9344], 2
+    jne .recursive_build_path
+    cmp word [rsp + 8320], '.'
+    jne .recursive_build_path
+    cmp byte [rsp + 8322], '.'
+    je .recursive_next
+
+.recursive_build_path:
+    mov rbx, [rsp + 9360]
+    lea r13, [rsp + 64]
+    xor r14d, r14d
+    test rbx, rbx
+    jz .recursive_append_name
+    mov al, [r13 + rbx - 1]
+    cmp al, '/'
+    je .recursive_append_name
+    cmp al, '\\'
+    je .recursive_append_name
+    mov r14d, 1
+.recursive_append_name:
+    mov rax, rbx
+    add rax, r14
+    add rax, [rsp + 9344]
+    cmp rax, 8191
+    ja .recursive_close_failed
+    lea rdi, [r13 + rbx]
+    test r14d, r14d
+    jz .recursive_copy_name
+    mov byte [rdi], '/'
+    inc rdi
+.recursive_copy_name:
+    lea rsi, [rsp + 8320]
+    mov rcx, [rsp + 9344]
+    rep movsb
+    mov byte [rdi], 0
+
+    lea rdi, [rsp + 64]
+    lea rsi, [rsp + 8256]
+    call os_stat
+    test rax, rax
+    jnz .recursive_close_failed
+    cmp dword [rsp + 8292], FC_TYPE_DIRECTORY
+    jne .recursive_remove_leaf
+
+    lea rdi, [rsp + 64]
+    call fc_cmd_rm_recursive
+    test rax, rax
+    jnz .recursive_close_failed
+    jmp .recursive_next
+
+.recursive_remove_leaf:
+    lea rdi, [rsp + 64]
+    call os_unlink
+    test rax, rax
+    jnz .recursive_close_failed
+    test qword [fc_cmd_rm_flags], 4
+    jz .recursive_next
+    lea rdi, [rsp + 64]
+    call fc_cmd_rm_verbose
+    test rax, rax
+    jnz .recursive_close_failed
+    jmp .recursive_next
+
+.recursive_end:
+    mov rdi, [rsp + 9352]
+    call os_dir_close
+    test rax, rax
+    jnz .recursive_failed
+    lea rdi, [rsp + 64]
+    call os_rmdir
+    test rax, rax
+    jnz .recursive_failed
+    test qword [fc_cmd_rm_flags], 4
+    jz .recursive_success
+    lea rdi, [rsp + 64]
+    call fc_cmd_rm_verbose
+    test rax, rax
+    jnz .recursive_failed
+.recursive_success:
+    xor eax, eax
+    jmp .recursive_return
+
+.recursive_close_failed:
+    mov rdi, [rsp + 9352]
+    call os_dir_close
+.recursive_failed:
+    mov eax, -1
+.recursive_return:
+    add rsp, 9408
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+; rm [-dfRv] [--] FILE...
 fc_cmd_rm:
     push rbx
     push r12
@@ -136,6 +284,11 @@ fc_cmd_rm:
     test eax, eax
     jnz .set_verbose
     mov rsi, [r13 + r14 * 8]
+    mov rdi, fc_cmd_rm_opt_recursive
+    call fc_streq
+    test eax, eax
+    jnz .set_recursive
+    mov rsi, [r13 + r14 * 8]
     mov rdi, fc_cmd_rm_opt_help
     call fc_streq
     test eax, eax
@@ -159,6 +312,10 @@ fc_cmd_rm:
     or qword [fc_cmd_rm_flags], 4
     inc r14
     jmp .parse
+.set_recursive:
+    or qword [fc_cmd_rm_flags], 8
+    inc r14
+    jmp .parse
 .end_options:
     mov r15d, 1
     inc r14
@@ -176,6 +333,10 @@ fc_cmd_rm:
     je .short_dir
     cmp al, 'v'
     je .short_verbose
+    cmp al, 'r'
+    je .short_recursive
+    cmp al, 'R'
+    je .short_recursive
     jmp .bad_option
 .short_force:
     or qword [fc_cmd_rm_flags], 1
@@ -187,6 +348,10 @@ fc_cmd_rm:
     jmp .short_loop
 .short_verbose:
     or qword [fc_cmd_rm_flags], 4
+    inc rsi
+    jmp .short_loop
+.short_recursive:
+    or qword [fc_cmd_rm_flags], 8
     inc rsi
     jmp .short_loop
 .short_done:

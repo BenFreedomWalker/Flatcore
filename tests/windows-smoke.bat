@@ -434,6 +434,13 @@ mkdir "%TEST_DIR%\rm-empty"
 "%BIN%" rm -dv "%TEST_DIR%\rm-empty" > "%OUT%"
 if errorlevel 1 goto failed
 if exist "%TEST_DIR%\rm-empty" goto failed
+set "STEP=rm -r verbose removes empty directory"
+mkdir "%TEST_DIR%\rm-recursive-empty"
+"%BIN%" rm -rv "%TEST_DIR%\rm-recursive-empty" > "%OUT%"
+if errorlevel 1 goto failed
+if exist "%TEST_DIR%\rm-recursive-empty" goto failed
+findstr /c:"rm: removed '%TEST_DIR%\rm-recursive-empty'" "%OUT%" >nul
+if errorlevel 1 goto failed
 set "STEP=rm -d rejects non-empty directory"
 mkdir "%TEST_DIR%\rm-nonempty"
 > "%TEST_DIR%\rm-nonempty\keep.txt" echo keep

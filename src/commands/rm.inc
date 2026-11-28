@@ -106,6 +106,8 @@ fc_cmd_rm_one:
 ; Each stack frame owns its path, metadata, and entry-name buffers. The
 ; backend iterator pool limits live recursion to eight directory levels.
 fc_cmd_rm_recursive:
+    push rdi
+    push rsi
     push rbx
     push r12
     push r13
@@ -240,6 +242,8 @@ fc_cmd_rm_recursive:
     pop r13
     pop r12
     pop rbx
+    pop rsi
+    pop rdi
     ret
 
 ; rm [-dfRv] [--] FILE...

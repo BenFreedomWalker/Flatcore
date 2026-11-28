@@ -228,12 +228,3 @@ fc_cmd_mv_help_length = $ - fc_cmd_mv_help_text
 fc_cmd_mv_version_text db 'Flatcore mv 0.1', 10
 fc_cmd_mv_version_length = $ - fc_cmd_mv_version_text
 
-; Temporary recursive-rm diagnostics.
-fc_cmd_rm_debug_open db 'rm: debug: os_dir_open failed', 10
-fc_cmd_rm_debug_open_length = $ - fc_cmd_rm_debug_open
-fc_cmd_rm_debug_next db 'rm: debug: os_dir_next failed', 10
-fc_cmd_rm_debug_next_length = $ - fc_cmd_rm_debug_next
-fc_cmd_rm_debug_close db 'rm: debug: os_dir_close failed', 10
-fc_cmd_rm_debug_close_length = $ - fc_cmd_rm_debug_close
-fc_cmd_rm_debug_rmdir db 'rm: debug: os_rmdir failed', 10
-fc_cmd_rm_debug_rmdir_length = $ - fc_cmd_rm_debug_rmdir

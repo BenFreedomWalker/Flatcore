@@ -204,6 +204,9 @@ fi
     "$BIN" mkdir rm-empty-dir
     "$BIN" rm -dv rm-empty-dir > rm-dir-verbose.txt
     grep -q "removed 'rm-empty-dir'" rm-dir-verbose.txt
+    "$BIN" mkdir rm-recursive-empty-dir
+    "$BIN" rm -rv rm-recursive-empty-dir > rm-recursive-empty-verbose.txt
+    grep -q "removed 'rm-recursive-empty-dir'" rm-recursive-empty-verbose.txt
     "$BIN" mkdir rm-nonempty-dir
     printf 'keep\n' > rm-nonempty-dir/file
     if "$BIN" rm -d rm-nonempty-dir; then

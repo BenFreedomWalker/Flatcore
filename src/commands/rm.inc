@@ -165,10 +165,9 @@ fc_cmd_rm_recursive:
 .recursive_check_parent:
     cmp qword [rsp + 9344], 2
     jne .recursive_build_path
-    cmp word [rsp + 8320], '.'
-    jne .recursive_build_path
-    cmp byte [rsp + 8322], '.'
+    cmp word [rsp + 8320], '..'
     je .recursive_next
+    jmp .recursive_build_path
 
 .recursive_build_path:
     mov rbx, [rsp + 9360]

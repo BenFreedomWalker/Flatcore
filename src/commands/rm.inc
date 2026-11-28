@@ -164,7 +164,7 @@ fc_cmd_rm_recursive:
     mov al, [r13 + rbx - 1]
     cmp al, '/'
     je .recursive_append_name
-    cmp al, '\\'
+    cmp al, '\'
     je .recursive_append_name
     mov r14d, 1
 .recursive_append_name:

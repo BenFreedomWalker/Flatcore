@@ -409,6 +409,8 @@ if errorlevel 1 goto failed
 set "RM_HELP_MATCH="
 for /f "usebackq delims=" %%A in ("%OUT%") do if "%%A"=="Usage: rm [OPTION]... FILE..." set "RM_HELP_MATCH=1"
 if not defined RM_HELP_MATCH goto failed
+findstr /c:"--recursive" "%OUT%" >nul
+if errorlevel 1 goto failed
 "%BIN%" rm --version > "%OUT%"
 if errorlevel 1 goto failed
 set "RM_VERSION_MATCH="
@@ -440,6 +442,37 @@ if not errorlevel 1 goto failed
 if not exist "%TEST_DIR%\rm-nonempty\keep.txt" goto failed
 del "%TEST_DIR%\rm-nonempty\keep.txt"
 "%BIN%" rm -d "%TEST_DIR%\rm-nonempty"
+if errorlevel 1 goto failed
+
+set "STEP=rm recursively removes nested tree"
+mkdir "%TEST_DIR%\rm-tree\one\two"
+if errorlevel 1 goto failed
+> "%TEST_DIR%\rm-tree\one\two\deep.txt" echo deep
+> "%TEST_DIR%\rm-tree\.hidden" echo hidden
+"%BIN%" rm -r "%TEST_DIR%\rm-tree"
+if errorlevel 1 goto failed
+if exist "%TEST_DIR%\rm-tree" goto failed
+set "STEP=rm -R removes nested tree"
+mkdir "%TEST_DIR%\rm-tree-R\child"
+> "%TEST_DIR%\rm-tree-R\child\file.txt" echo file
+"%BIN%" rm -Rv "%TEST_DIR%\rm-tree-R" > "%OUT%"
+if errorlevel 1 goto failed
+if exist "%TEST_DIR%\rm-tree-R" goto failed
+findstr /c:"rm: removed '%TEST_DIR%\rm-tree-R\child\file.txt'" "%OUT%" >nul
+if errorlevel 1 goto failed
+set "STEP=rm recursive symlink does not traverse target when supported"
+mkdir "%TEST_DIR%\rm-link-target"
+> "%TEST_DIR%\rm-link-target\keep.txt" echo keep
+mkdir "%TEST_DIR%\rm-link-tree"
+mklink /D "%TEST_DIR%\rm-link-tree\outside-link" "%TEST_DIR%\rm-link-target" >nul 2>nul
+if not errorlevel 1 (
+    "%BIN%" rm -r "%TEST_DIR%\rm-link-tree"
+    if errorlevel 1 goto failed
+    if not exist "%TEST_DIR%\rm-link-target\keep.txt" goto failed
+) else (
+    rmdir "%TEST_DIR%\rm-link-tree" >nul 2>nul
+)
+"%BIN%" rm -r "%TEST_DIR%\rm-link-target"
 if errorlevel 1 goto failed
 
 set "STEP=remove moved file"

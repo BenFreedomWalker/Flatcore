@@ -101,6 +101,11 @@ fc_cmd_rm_one:
     pop rbx
     ret
 
+; Temporary recursive-rm stage diagnostic.
+fc_cmd_rm_recursive_debug:
+    mov rdi, [os_stderr]
+    jmp fc_cmd_rm_write
+
 ; Recursively remove a directory without following symbolic links.
 ; RDI=directory path; RAX=0 success/-1 failure.
 ; Each stack frame owns its path, metadata, and entry-name buffers. The
@@ -129,7 +134,12 @@ fc_cmd_rm_recursive:
     lea rsi, [rsp + 9352]
     call os_dir_open
     test rax, rax
-    jnz .recursive_failed
+    jz .recursive_open_ok
+    mov rsi, fc_cmd_rm_debug_open
+    mov edx, fc_cmd_rm_debug_open_length
+    call fc_cmd_rm_recursive_debug
+    jmp .recursive_failed
+.recursive_open_ok:
 
 .recursive_next:
     mov rdi, [rsp + 9352]
@@ -139,7 +149,12 @@ fc_cmd_rm_recursive:
     lea r8, [rsp + 9344]
     call os_dir_next
     test rax, rax
-    js .recursive_close_failed
+    jns .recursive_next_ok
+    mov rsi, fc_cmd_rm_debug_next
+    mov edx, fc_cmd_rm_debug_next_length
+    call fc_cmd_rm_recursive_debug
+    jmp .recursive_close_failed
+.recursive_next_ok:
     jz .recursive_end
 
     ; Ignore the iterator's synthetic current/parent entries.
@@ -215,11 +230,21 @@ fc_cmd_rm_recursive:
     mov rdi, [rsp + 9352]
     call os_dir_close
     test rax, rax
-    jnz .recursive_failed
+    jz .recursive_close_ok
+    mov rsi, fc_cmd_rm_debug_close
+    mov edx, fc_cmd_rm_debug_close_length
+    call fc_cmd_rm_recursive_debug
+    jmp .recursive_failed
+.recursive_close_ok:
     lea rdi, [rsp + 64]
     call os_rmdir
     test rax, rax
-    jnz .recursive_failed
+    jz .recursive_rmdir_ok
+    mov rsi, fc_cmd_rm_debug_rmdir
+    mov edx, fc_cmd_rm_debug_rmdir_length
+    call fc_cmd_rm_recursive_debug
+    jmp .recursive_failed
+.recursive_rmdir_ok:
     test qword [fc_cmd_rm_flags], 4
     jz .recursive_success
     lea rdi, [rsp + 64]

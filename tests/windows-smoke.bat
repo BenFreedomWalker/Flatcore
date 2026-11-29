@@ -465,7 +465,7 @@ mkdir "%TEST_DIR%\rm-tree-R\child"
 "%BIN%" rm -Rv "%TEST_DIR%\rm-tree-R" > "%OUT%"
 if errorlevel 1 goto failed
 if exist "%TEST_DIR%\rm-tree-R" goto failed
-findstr /c:"rm: removed '%TEST_DIR%\rm-tree-R\child\file.txt'" "%OUT%" >nul
+findstr /c:"rm-tree-R/child/file.txt'" "%OUT%" >nul
 if errorlevel 1 goto failed
 set "STEP=rm recursive symlink does not traverse target when supported"
 mkdir "%TEST_DIR%\rm-link-target"

@@ -1,5 +1,6 @@
 ; Shared path-command registry and immutable diagnostics.
 fc_basic_registry:
+    dq fc_help_name_help, fc_cmd_help
     dq fc_cmd_true_name, fc_cmd_true
     dq fc_cmd_false_name, fc_cmd_false
     dq fc_cmd_echo_name, fc_cmd_echo
@@ -15,7 +16,7 @@ fc_basic_registry:
     dq fc_cmd_touch_name, fc_cmd_touch
     dq fc_cmd_cp_name, fc_cmd_cp
     dq fc_cmd_mv_name, fc_cmd_mv
-fc_basic_registry_count = 15
+fc_basic_registry_count = 16
 
 fc_cmd_true_name     db 'true', 0
 fc_cmd_false_name    db 'false', 0
@@ -228,3 +229,64 @@ fc_cmd_mv_help_length = $ - fc_cmd_mv_help_text
 fc_cmd_mv_version_text db 'Flatcore mv 0.1', 10
 fc_cmd_mv_version_length = $ - fc_cmd_mv_version_text
 
+
+; Shared help catalogue: command names and descriptions are defined once.
+fc_help_name_help db 'help', 0
+fc_help_desc_help db 'Display this command list and usage.', 0
+fc_help_name_echo db 'echo', 0
+fc_help_desc_echo db 'Write arguments to standard output.', 0
+fc_help_name_true db 'true', 0
+fc_help_desc_true db 'Return a successful exit status.', 0
+fc_help_name_false db 'false', 0
+fc_help_desc_false db 'Return an unsuccessful exit status.', 0
+fc_help_name_pwd db 'pwd', 0
+fc_help_desc_pwd db 'Print the current working directory.', 0
+fc_help_name_cat db 'cat', 0
+fc_help_desc_cat db 'Display file contents or standard input.', 0
+fc_help_name_ls db 'ls', 0
+fc_help_desc_ls db 'List directory contents.', 0
+fc_help_name_mkdir db 'mkdir', 0
+fc_help_desc_mkdir db 'Create directories.', 0
+fc_help_name_rmdir db 'rmdir', 0
+fc_help_desc_rmdir db 'Remove empty directories.', 0
+fc_help_name_rm db 'rm', 0
+fc_help_desc_rm db 'Remove files and directories.', 0
+fc_help_name_touch db 'touch', 0
+fc_help_desc_touch db 'Create files or update timestamps.', 0
+fc_help_name_cp db 'cp', 0
+fc_help_desc_cp db 'Copy files.', 0
+fc_help_name_mv db 'mv', 0
+fc_help_desc_mv db 'Move or rename files.', 0
+fc_help_name_clear db 'clear', 0
+fc_help_desc_clear db 'Clear the terminal screen.', 0
+fc_help_name_uname db 'uname', 0
+fc_help_desc_uname db 'Print system information.', 0
+fc_help_name_basename db 'basename', 0
+fc_help_desc_basename db 'Print the final component of a path.', 0
+fc_help_name_dirname db 'dirname', 0
+fc_help_desc_dirname db 'Print the directory component of a path.', 0
+fc_help_name_head db 'head', 0
+fc_help_desc_head db 'Display the first ten lines of input.', 0
+fc_help_name_wc db 'wc', 0
+fc_help_desc_wc db 'Count lines, words, and bytes.', 0
+fc_help_name_ln db 'ln', 0
+fc_help_desc_ln db 'Create hard or symbolic links.', 0
+fc_help_name_readlink db 'readlink', 0
+fc_help_desc_readlink db 'Display a symbolic link target.', 0
+fc_help_name_chmod db 'chmod', 0
+fc_help_desc_chmod db 'Change file permissions.', 0
+fc_help_name_kill db 'kill', 0
+fc_help_desc_kill db 'Send a signal to a process.', 0
+fc_help_name_sync db 'sync', 0
+fc_help_desc_sync db 'Flush filesystem buffers.', 0
+fc_help_name_id db 'id', 0
+fc_help_desc_id db 'Display user and group identifiers.', 0
+fc_help_name_hostname db 'hostname', 0
+fc_help_desc_hostname db 'Display the system hostname.', 0
+fc_help_name_uptime db 'uptime', 0
+fc_help_desc_uptime db 'Display system uptime.', 0
+fc_help_name_sleep db 'sleep', 0
+fc_help_desc_sleep db 'Pause for a specified number of seconds.', 0
+fc_help_name_stat db 'stat', 0
+fc_help_desc_stat db 'Display file information.', 0
+fc_help_spaces db '            '

@@ -1,9 +1,10 @@
 ; Initial Flatcore core command set.
 
 command_help:
-    mov rsi, help_text
-    call write_out
     xor edi, edi
+    xor esi, esi
+    call fc_cmd_help
+    mov edi, eax
     jmp process_exit
 
 command_true:

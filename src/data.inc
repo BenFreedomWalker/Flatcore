@@ -1,4 +1,5 @@
 segment readable writeable
+include 'src/commands/help_data.inc'
 
 argc         rq 1
 argv         rq 1
@@ -91,3 +92,40 @@ ls_help_text db 'Usage: ls [OPTION]... [FILE]...',10
              db '      --help            display this help and exit',10
              db '      --version         output version information and exit',10,0
 ls_version_text db 'Flatcore ls 0.1',10,0
+
+; Linux command availability for the shared help renderer.
+fc_help_title db 'Flatcore - native Linux x86-64 userspace', 0
+fc_help_binary db 'flatcore', 0
+fc_help_newline db 10, 0
+fc_help_footer db 'Commands can also be invoked through symlinks.', 10, 0
+fc_help_commands:
+    dq fc_help_name_echo, fc_help_desc_echo
+    dq fc_help_name_true, fc_help_desc_true
+    dq fc_help_name_false, fc_help_desc_false
+    dq fc_help_name_pwd, fc_help_desc_pwd
+    dq fc_help_name_cat, fc_help_desc_cat
+    dq fc_help_name_ls, fc_help_desc_ls
+    dq fc_help_name_mkdir, fc_help_desc_mkdir
+    dq fc_help_name_rmdir, fc_help_desc_rmdir
+    dq fc_help_name_rm, fc_help_desc_rm
+    dq fc_help_name_touch, fc_help_desc_touch
+    dq fc_help_name_cp, fc_help_desc_cp
+    dq fc_help_name_mv, fc_help_desc_mv
+    dq fc_help_name_clear, fc_help_desc_clear
+    dq fc_help_name_uname, fc_help_desc_uname
+    dq fc_help_name_help, fc_help_desc_help
+    dq fc_help_name_basename, fc_help_desc_basename
+    dq fc_help_name_dirname, fc_help_desc_dirname
+    dq fc_help_name_head, fc_help_desc_head
+    dq fc_help_name_wc, fc_help_desc_wc
+    dq fc_help_name_ln, fc_help_desc_ln
+    dq fc_help_name_readlink, fc_help_desc_readlink
+    dq fc_help_name_chmod, fc_help_desc_chmod
+    dq fc_help_name_kill, fc_help_desc_kill
+    dq fc_help_name_sync, fc_help_desc_sync
+    dq fc_help_name_id, fc_help_desc_id
+    dq fc_help_name_hostname, fc_help_desc_hostname
+    dq fc_help_name_uptime, fc_help_desc_uptime
+    dq fc_help_name_sleep, fc_help_desc_sleep
+    dq fc_help_name_stat, fc_help_desc_stat
+fc_help_command_count = 29

@@ -1,6 +1,6 @@
 ; Shared help renderer (FC64).
-; Each platform supplies its title, executable name, newline, footer, and a
-; filtered array of name/description pointers for commands available there.
+; Each platform supplies its identity, line ending, footer, and availability
+; mask. The command names and descriptions live in one shared catalogue.
 
 fc_cmd_help:
     push rbx

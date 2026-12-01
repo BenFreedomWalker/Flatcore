@@ -58,17 +58,6 @@ operation_error db 'flatcore: operation failed', 10, 0
 unknown_message db 'flatcore: unknown command; run flatcore help', 10, 0
 usage_text      db 'flatcore: missing or invalid arguments', 10, 0
 
-help_text db 'Flatcore - native Linux x86-64 userspace', 10
-          db 'Usage: flatcore COMMAND [ARGUMENTS...]', 10
-          db 'Commands:', 10
-          db '  echo  true  false  pwd  cat  ls', 10
-          db '  mkdir  rmdir  rm  touch  cp  mv', 10
-          db '  clear  uname  help', 10
-          db '  basename  dirname  head  wc', 10
-          db '  ln  readlink  chmod  kill  sync  id', 10
-          db '  hostname  uptime  sleep  stat', 10
-          db 'Commands can also be invoked through symlinks.', 10, 0
-
 ; ls implementation state and Linux stat layout.
 ls_flags       rq 1
 ls_name_ptr    rq 1

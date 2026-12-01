@@ -19,6 +19,12 @@ fc_cmd_help:
     call fc_write_cstr
     test rax, rax
     jnz .help_error
+    mov rdi, [os_stdout]
+    mov rsi, fc_help_newline
+    mov rdx, os_write
+    call fc_write_cstr
+    test rax, rax
+    jnz .help_error
 
     mov rdi, [os_stdout]
     mov rsi, fc_help_usage_prefix
@@ -40,9 +46,27 @@ fc_cmd_help:
     call fc_write_cstr
     test rax, rax
     jnz .help_error
+    mov rdi, [os_stdout]
+    mov rsi, fc_help_newline
+    mov rdx, os_write
+    call fc_write_cstr
+    test rax, rax
+    jnz .help_error
+    mov rdi, [os_stdout]
+    mov rsi, fc_help_newline
+    mov rdx, os_write
+    call fc_write_cstr
+    test rax, rax
+    jnz .help_error
 
     mov rdi, [os_stdout]
     mov rsi, fc_help_commands_heading
+    mov rdx, os_write
+    call fc_write_cstr
+    test rax, rax
+    jnz .help_error
+    mov rdi, [os_stdout]
+    mov rsi, fc_help_newline
     mov rdx, os_write
     call fc_write_cstr
     test rax, rax

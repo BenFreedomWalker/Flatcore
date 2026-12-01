@@ -24,45 +24,44 @@ WINDOWS := 1
 endif
 
 ASM_FILES := $(shell find src -type f -name '*.inc') $(shell find src -type f -name '*.asm')
+BUILD_DIR := build
 
 ifeq ($(WINDOWS),1)
-BUILD_DIR := build/windows
 FLATCORE := $(BUILD_DIR)/flatcore.exe
 RUNTIME_TEST := $(BUILD_DIR)/runtime-selftest.exe
+WINDOWS_ASM := src/platform/windows/flatcore.asm
 else
-BUILD_DIR := build
 FLATCORE := $(BUILD_DIR)/flatcore
 RUNTIME_TEST := $(BUILD_DIR)/runtime-selftest
+WINDOWS_ASM :=
 endif
 
 .PHONY: build test clean install
 
 build: $(FLATCORE)
 
-$(FLATCORE): src/flatcore.asm $(ASM_FILES)
-ifeq ($(WINDOWS),1)
+$(FLATCORE): $(if $(filter 1,$(WINDOWS)),$(WINDOWS_ASM),src/flatcore.asm) $(ASM_FILES)
 	@mkdir -p "$(BUILD_DIR)"
+ifeq ($(WINDOWS),1)
 	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \
 	 if command -v cygpath >/dev/null 2>&1; then \
-	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");${INCLUDE}"; \
+	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");$$${INCLUDE}"; \
 	 else \
-	   export INCLUDE="$$FASM_DIR/include;${INCLUDE}"; \
+	   export INCLUDE="$$FASM_DIR/include;$$${INCLUDE}"; \
 	 fi; \
-	"$(FASM)" src/platform/windows/flatcore.asm "$@"
-	@echo "Built: $@"
+	"$(FASM)" "$(WINDOWS_ASM)" "$@"
 else
-	@mkdir -p "$(BUILD_DIR)"
 	"$(FASM)" src/flatcore.asm "$@"
-	@echo "Built: $@"
 endif
+	@echo "Built: $@"
 
 test: build
 ifeq ($(WINDOWS),1)
 	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \
 	 if command -v cygpath >/dev/null 2>&1; then \
-	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");${INCLUDE}"; \
+	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");$$${INCLUDE}"; \
 	 else \
-	   export INCLUDE="$$FASM_DIR/include;${INCLUDE}"; \
+	   export INCLUDE="$$FASM_DIR/include;$$${INCLUDE}"; \
 	 fi; \
 	"$(FASM)" tests/runtime-windows.asm "$(RUNTIME_TEST)"
 	@"$(RUNTIME_TEST)"
@@ -80,11 +79,10 @@ clean:
 
 install: build
 ifeq ($(WINDOWS),1)
-	@echo "Install is not supported by this Makefile on Windows; use the built executable and command aliases." >&2
+	@echo "Install is not supported by this Makefile on Windows." >&2
 	@exit 2
 else
 	@mkdir -p "$(DESTDIR)$(PREFIX)/bin"
 	@install -m 755 "$(FLATCORE)" "$(DESTDIR)$(PREFIX)/bin/flatcore"
-	@for command in $(COMMANDS); do ln -sfn flatcore "$(DESTDIR)$(PREFIX)/bin/$$command"; done
 	@echo "Installed Flatcore into $(DESTDIR)$(PREFIX)/bin"
 endif

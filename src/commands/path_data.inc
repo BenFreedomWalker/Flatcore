@@ -1,6 +1,5 @@
 ; Shared path-command registry and immutable diagnostics.
 fc_basic_registry:
-    dq fc_help_name_help, fc_cmd_help
     dq fc_cmd_true_name, fc_cmd_true
     dq fc_cmd_false_name, fc_cmd_false
     dq fc_cmd_echo_name, fc_cmd_echo
@@ -16,7 +15,7 @@ fc_basic_registry:
     dq fc_cmd_touch_name, fc_cmd_touch
     dq fc_cmd_cp_name, fc_cmd_cp
     dq fc_cmd_mv_name, fc_cmd_mv
-fc_basic_registry_count = 16
+fc_basic_registry_count = 15
 
 fc_cmd_true_name     db 'true', 0
 fc_cmd_false_name    db 'false', 0

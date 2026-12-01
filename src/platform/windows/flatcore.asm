@@ -871,26 +871,7 @@ fc_help_title db 'Flatcore - native Windows x86-64 multicall userspace', 0
 fc_help_binary db 'flatcore.exe', 0
 fc_help_newline db 13, 10, 0
 fc_help_footer db 0
-fc_help_commands:
-    dq fc_help_name_echo, fc_help_desc_echo
-    dq fc_help_name_true, fc_help_desc_true
-    dq fc_help_name_false, fc_help_desc_false
-    dq fc_help_name_pwd, fc_help_desc_pwd
-    dq fc_help_name_cat, fc_help_desc_cat
-    dq fc_help_name_ls, fc_help_desc_ls
-    dq fc_help_name_mkdir, fc_help_desc_mkdir
-    dq fc_help_name_rmdir, fc_help_desc_rmdir
-    dq fc_help_name_rm, fc_help_desc_rm
-    dq fc_help_name_touch, fc_help_desc_touch
-    dq fc_help_name_cp, fc_help_desc_cp
-    dq fc_help_name_mv, fc_help_desc_mv
-    dq fc_help_name_basename, fc_help_desc_basename
-    dq fc_help_name_dirname, fc_help_desc_dirname
-    dq fc_help_name_head, fc_help_desc_head
-    dq fc_help_name_stat, fc_help_desc_stat
-    dq fc_help_name_hostname, fc_help_desc_hostname
-    dq fc_help_name_help, fc_help_desc_help
-fc_help_command_count = 18
+fc_help_platform_mask dq 2
 error_text db 'flatcore: Windows API operation failed', 13, 10, 0
 usage_error_text db 'flatcore: command requires a path argument', 13, 10, 0
 unknown_text db 'flatcore: unknown command in this Windows build', 13, 10, 0

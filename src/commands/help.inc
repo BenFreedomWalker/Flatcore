@@ -9,8 +9,8 @@ fc_cmd_help:
     push r14
     push r15
 
-    mov r12, fc_help_commands
-    mov r13, fc_help_command_count
+    mov r12, fc_help_catalogue
+    mov r13, fc_help_catalogue_count
 
     mov rdi, [os_stdout]
     mov rsi, fc_help_title
@@ -75,7 +75,14 @@ fc_cmd_help:
 .help_loop:
     cmp r14, r13
     jae .help_footer
-    mov rbx, [r12 + r14 * 16]
+    mov rax, r14
+    imul rax, 24
+    mov r15, rax
+    mov rax, [r12 + r15 + 16]
+    mov rcx, [fc_help_platform_mask]
+    test rax, rcx
+    jz .help_next
+    mov rbx, [r12 + r15]
     mov rdi, [os_stdout]
     mov rsi, rbx
     mov rdx, os_write
@@ -96,7 +103,7 @@ fc_cmd_help:
     jnz .help_error
 
     mov rdi, [os_stdout]
-    mov rsi, [r12 + r14 * 16 + 8]
+    mov rsi, [r12 + r15 + 8]
     mov rdx, os_write
     call fc_write_cstr
     test rax, rax
@@ -109,6 +116,9 @@ fc_cmd_help:
     test rax, rax
     jnz .help_error
 
+    inc r14
+    jmp .help_loop
+.help_next:
     inc r14
     jmp .help_loop
 

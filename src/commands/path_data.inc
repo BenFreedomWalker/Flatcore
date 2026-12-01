@@ -290,3 +290,36 @@ fc_help_desc_sleep db 'Pause for a specified number of seconds.', 0
 fc_help_name_stat db 'stat', 0
 fc_help_desc_stat db 'Display file information.', 0
 fc_help_spaces db '            '
+
+; One shared help catalogue. Flags: 1=Linux, 2=Windows, 3=both.
+fc_help_catalogue:
+    dq fc_help_name_help, fc_help_desc_help, 3
+    dq fc_help_name_echo, fc_help_desc_echo, 3
+    dq fc_help_name_true, fc_help_desc_true, 3
+    dq fc_help_name_false, fc_help_desc_false, 3
+    dq fc_help_name_pwd, fc_help_desc_pwd, 3
+    dq fc_help_name_cat, fc_help_desc_cat, 3
+    dq fc_help_name_ls, fc_help_desc_ls, 3
+    dq fc_help_name_mkdir, fc_help_desc_mkdir, 3
+    dq fc_help_name_rmdir, fc_help_desc_rmdir, 3
+    dq fc_help_name_rm, fc_help_desc_rm, 3
+    dq fc_help_name_touch, fc_help_desc_touch, 3
+    dq fc_help_name_cp, fc_help_desc_cp, 3
+    dq fc_help_name_mv, fc_help_desc_mv, 3
+    dq fc_help_name_clear, fc_help_desc_clear, 1
+    dq fc_help_name_uname, fc_help_desc_uname, 1
+    dq fc_help_name_basename, fc_help_desc_basename, 3
+    dq fc_help_name_dirname, fc_help_desc_dirname, 3
+    dq fc_help_name_head, fc_help_desc_head, 3
+    dq fc_help_name_wc, fc_help_desc_wc, 1
+    dq fc_help_name_ln, fc_help_desc_ln, 1
+    dq fc_help_name_readlink, fc_help_desc_readlink, 1
+    dq fc_help_name_chmod, fc_help_desc_chmod, 1
+    dq fc_help_name_kill, fc_help_desc_kill, 1
+    dq fc_help_name_sync, fc_help_desc_sync, 1
+    dq fc_help_name_id, fc_help_desc_id, 1
+    dq fc_help_name_hostname, fc_help_desc_hostname, 3
+    dq fc_help_name_uptime, fc_help_desc_uptime, 1
+    dq fc_help_name_sleep, fc_help_desc_sleep, 1
+    dq fc_help_name_stat, fc_help_desc_stat, 3
+fc_help_catalogue_count = 29

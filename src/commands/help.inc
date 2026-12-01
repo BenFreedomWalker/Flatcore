@@ -8,7 +8,6 @@ fc_cmd_help:
     push r13
     push r14
     push r15
-    sub rsp, 8
 
     mov r12, fc_help_commands
     mov r13, fc_help_command_count
@@ -125,7 +124,6 @@ fc_cmd_help:
 .help_error:
     mov eax, 1
 .help_return:
-    add rsp, 8
     pop r15
     pop r14
     pop r13

@@ -23,7 +23,7 @@ ifneq (,$(findstring CYGWIN,$(UNAME_S)))
 WINDOWS := 1
 endif
 
-COMMANDS := help echo true false pwd cat ls mkdir rmdir rm touch cp mv clear uname basename dirname head wc ln readlink stat chmod kill sync id hostname uptime sleep
+ASM_FILES := $(shell find src -type f \\( -name '*.asm' -o -name '*.inc' \\))\n\nCOMMANDS := help echo true false pwd cat ls mkdir rmdir rm touch cp mv clear uname basename dirname head wc ln readlink stat chmod kill sync id hostname uptime sleep
 
 ifeq ($(WINDOWS),1)
 BUILD_DIR := build/windows
@@ -39,7 +39,7 @@ endif
 
 build: $(FLATCORE) links
 
-$(FLATCORE): src/flatcore.asm
+$(FLATCORE): src/flatcore.asm $(ASM_FILES)
 ifeq ($(WINDOWS),1)
 	@mkdir -p "$(BUILD_DIR)"
 	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \

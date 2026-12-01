@@ -45,7 +45,7 @@ $(FLATCORE): $(if $(filter 1,$(WINDOWS)),$(WINDOWS_ASM),src/flatcore.asm) $(ASM_
 	@mkdir -p "$(BUILD_DIR)"
 ifeq ($(WINDOWS),1)
 	@FASM_INCLUDE_DIR="$(FASM_INCLUDE)"; \
-	 if [ -z "$$FASM_INCLUDE_DIR" ]; then FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; FASM_INCLUDE_DIR="$$FASM_DIR/include"; fi; \
+	 if [ -z "$$FASM_INCLUDE_DIR" ]; then FASM_PATH=$$(command -v $(FASM)); FASM_DIR=$$(dirname "$$FASM_PATH"); FASM_INCLUDE_DIR="$$FASM_DIR/include"; fi; \
 	 if [ ! -f "$$FASM_INCLUDE_DIR/win64a.inc" ]; then echo "error: win64a.inc not found; set FASM_INCLUDE to the directory containing it" >&2; exit 1; fi; \
 	 if command -v cygpath >/dev/null 2>&1; then export INCLUDE="$$(cygpath -w "$$FASM_INCLUDE_DIR")"; else export INCLUDE="$$FASM_INCLUDE_DIR"; fi; \
 	"$(FASM)" "$(WINDOWS_ASM)" "$@"
@@ -57,7 +57,7 @@ endif
 test: build
 ifeq ($(WINDOWS),1)
 	@FASM_INCLUDE_DIR="$(FASM_INCLUDE)"; \
-	 if [ -z "$$FASM_INCLUDE_DIR" ]; then FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; FASM_INCLUDE_DIR="$$FASM_DIR/include"; fi; \
+	 if [ -z "$$FASM_INCLUDE_DIR" ]; then FASM_PATH=$$(command -v $(FASM)); FASM_DIR=$$(dirname "$$FASM_PATH"); FASM_INCLUDE_DIR="$$FASM_DIR/include"; fi; \
 	 if [ ! -f "$$FASM_INCLUDE_DIR/win64a.inc" ]; then echo "error: win64a.inc not found; set FASM_INCLUDE to the directory containing it" >&2; exit 1; fi; \
 	 if command -v cygpath >/dev/null 2>&1; then export INCLUDE="$$(cygpath -w "$$FASM_INCLUDE_DIR")"; else export INCLUDE="$$FASM_INCLUDE_DIR"; fi; \
 	"$(FASM)" tests/runtime-windows.asm "$(RUNTIME_TEST)"

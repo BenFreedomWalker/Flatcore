@@ -63,7 +63,7 @@ ifeq ($(WINDOWS),1)
 	"$(FASM)" tests/runtime-windows.asm "$(RUNTIME_TEST)"
 	@"$(RUNTIME_TEST)"
 	@echo "Flatcore shared runtime and Windows backend tests passed."
-	@cmd.exe /c "$$(cygpath -w tests/windows-smoke.bat)"
+	@cmd.exe /c tests\\windows-smoke.bat
 else
 	"$(FASM)" tests/runtime-linux.asm "$(RUNTIME_TEST)"
 	"$(RUNTIME_TEST)"

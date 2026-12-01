@@ -24,7 +24,6 @@ WINDOWS := 1
 endif
 
 ASM_FILES := $(shell find src -type f -name '*.inc') $(shell find src -type f -name '*.asm')
-COMMANDS := help echo true false pwd cat ls mkdir rmdir rm touch cp mv clear uname basename dirname head wc ln readlink stat chmod kill sync id hostname uptime sleep
 
 ifeq ($(WINDOWS),1)
 BUILD_DIR := build/windows
@@ -36,9 +35,9 @@ FLATCORE := $(BUILD_DIR)/flatcore
 RUNTIME_TEST := $(BUILD_DIR)/runtime-selftest
 endif
 
-.PHONY: build links test clean install
+.PHONY: build test clean install
 
-build: $(FLATCORE) links
+build: $(FLATCORE)
 
 $(FLATCORE): src/flatcore.asm $(ASM_FILES)
 ifeq ($(WINDOWS),1)
@@ -56,15 +55,6 @@ else
 	"$(FASM)" src/flatcore.asm "$@"
 	@echo "Built: $@"
 endif
-
-links: $(FLATCORE)
-	@mkdir -p "$(BUILD_DIR)/bin"
-ifeq ($(WINDOWS),1)
-	@for command in $(COMMANDS); do ln -f "$(FLATCORE)" "$(BUILD_DIR)/bin/$command.exe"; done
-else
-	@for command in $(COMMANDS); do ln -sfn ../$$(basename "$(FLATCORE)") "$(BUILD_DIR)/bin/$$command"; done
-endif
-	@echo "Created command aliases in $(BUILD_DIR)/bin"
 
 test: build
 ifeq ($(WINDOWS),1)

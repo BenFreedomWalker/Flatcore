@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "ROOT=%~dp0.."
-set "BIN=%ROOT%\build\windows\flatcore.exe"
+set "BIN=%ROOT%\build\flatcore.exe"
 set "OUT=%TEMP%\flatcore-output-%RANDOM%-%RANDOM%.txt"
 set "EXPECTED=%TEMP%\flatcore-expected-%RANDOM%-%RANDOM%.txt"
 

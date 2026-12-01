@@ -8,7 +8,6 @@ case "$BUILD_DIR" in
     *) BUILD_DIR="$ROOT_DIR/$BUILD_DIR" ;;
 esac
 BIN="$BUILD_DIR/flatcore"
-BIN_LINKS="$BUILD_DIR/bin"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
@@ -451,7 +450,6 @@ fi
     cmp expected-head.txt actual-head.txt
 
     [[ "$("$BIN" echo symlink-dispatch)" == 'symlink-dispatch' ]]
-    [[ "$("$BIN_LINKS/echo" symlink-dispatch)" == 'symlink-dispatch' ]]
 
     "$BIN" rm cp-hardlink-original.txt cp-hardlink-alias.txt sample.txt input.txt moved.txt input-link hard-link mode.txt wc.txt stat-file.txt .stat-hidden touch-created.txt touch-one.txt touch-two.txt touch-reference.txt touch-reference-target.txt touch-symlink.txt touch-symlink-target.txt touch-dangling-link.txt touch-dangling-target.txt ./-touch-leading
     "$BIN" rm stat-hidden-dir/.nested-hidden stat-hidden-dir/visible

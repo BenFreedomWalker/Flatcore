@@ -60,7 +60,7 @@ endif
 links: $(FLATCORE)
 	@mkdir -p "$(BUILD_DIR)/bin"
 ifeq ($(WINDOWS),1)
-	@for command in $(COMMANDS); do cp -f "$(FLATCORE)" "$(BUILD_DIR)/bin/$$command.exe"; done
+	@for command in $(COMMANDS); do ln -f "$(FLATCORE)" "$(BUILD_DIR)/bin/$command.exe"; done
 else
 	@for command in $(COMMANDS); do ln -sfn ../$$(basename "$(FLATCORE)") "$(BUILD_DIR)/bin/$$command"; done
 endif

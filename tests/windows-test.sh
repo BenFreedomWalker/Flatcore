@@ -26,4 +26,4 @@ fi
 "$FASM" tests/runtime-windows.asm "$RUNTIME_TEST"
 "$RUNTIME_TEST"
 echo "Flatcore shared runtime and Windows backend tests passed."
-cmd.exe /c "$(cygpath -w tests/windows-smoke.bat)"
+cmd.exe /d /c call "$(cygpath -aw tests/windows-smoke.bat)"

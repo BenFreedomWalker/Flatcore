@@ -5,6 +5,7 @@ SHELL := bash
 .DEFAULT_GOAL := build
 
 FASM ?= fasm
+FASM_INCLUDE ?=
 PREFIX ?= /usr/local
 DESTDIR ?=
 
@@ -43,12 +44,10 @@ build: $(FLATCORE)
 $(FLATCORE): $(if $(filter 1,$(WINDOWS)),$(WINDOWS_ASM),src/flatcore.asm) $(ASM_FILES)
 	@mkdir -p "$(BUILD_DIR)"
 ifeq ($(WINDOWS),1)
-	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \
-	 if command -v cygpath >/dev/null 2>&1; then \
-	   export INCLUDE="$(cygpath -w "$FASM_DIR/include")"; \
-	 else \
-	   export INCLUDE="$FASM_DIR/include"; \
-	 fi; \
+	@FASM_INCLUDE_DIR="$(FASM_INCLUDE)"; \
+	 if [ -z "$$FASM_INCLUDE_DIR" ]; then FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; FASM_INCLUDE_DIR="$$FASM_DIR/include"; fi; \
+	 if [ ! -f "$$FASM_INCLUDE_DIR/win64a.inc" ]; then echo "error: win64a.inc not found; set FASM_INCLUDE to the directory containing it" >&2; exit 1; fi; \
+	 if command -v cygpath >/dev/null 2>&1; then export INCLUDE="$$(cygpath -w "$$FASM_INCLUDE_DIR")"; else export INCLUDE="$$FASM_INCLUDE_DIR"; fi; \
 	"$(FASM)" "$(WINDOWS_ASM)" "$@"
 else
 	"$(FASM)" src/flatcore.asm "$@"
@@ -57,12 +56,10 @@ endif
 
 test: build
 ifeq ($(WINDOWS),1)
-	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \
-	 if command -v cygpath >/dev/null 2>&1; then \
-	   export INCLUDE="$(cygpath -w "$FASM_DIR/include")"; \
-	 else \
-	   export INCLUDE="$FASM_DIR/include"; \
-	 fi; \
+	@FASM_INCLUDE_DIR="$(FASM_INCLUDE)"; \
+	 if [ -z "$$FASM_INCLUDE_DIR" ]; then FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; FASM_INCLUDE_DIR="$$FASM_DIR/include"; fi; \
+	 if [ ! -f "$$FASM_INCLUDE_DIR/win64a.inc" ]; then echo "error: win64a.inc not found; set FASM_INCLUDE to the directory containing it" >&2; exit 1; fi; \
+	 if command -v cygpath >/dev/null 2>&1; then export INCLUDE="$$(cygpath -w "$$FASM_INCLUDE_DIR")"; else export INCLUDE="$$FASM_INCLUDE_DIR"; fi; \
 	"$(FASM)" tests/runtime-windows.asm "$(RUNTIME_TEST)"
 	@"$(RUNTIME_TEST)"
 	@echo "Flatcore shared runtime and Windows backend tests passed."

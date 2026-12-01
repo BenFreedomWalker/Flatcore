@@ -35,7 +35,7 @@ FLATCORE := $(BUILD_DIR)/flatcore
 RUNTIME_TEST := $(BUILD_DIR)/runtime-selftest
 endif
 
-.PHONY: build test clean install
+.PHONY: build links test clean install
 
 build: $(FLATCORE) links
 

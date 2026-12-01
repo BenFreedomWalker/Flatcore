@@ -92,11 +92,10 @@ fc_cmd_help:
 
     mov rdi, rbx
     call fc_strlen
-    mov r15, 12
-    sub r15, rax
+    mov rdx, 12
+    sub rdx, rax
     mov rdi, [os_stdout]
     lea rsi, [fc_help_spaces]
-    mov rdx, r15
     mov rcx, os_write
     call fc_write_all
     test rax, rax

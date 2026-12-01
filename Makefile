@@ -45,9 +45,9 @@ $(FLATCORE): $(if $(filter 1,$(WINDOWS)),$(WINDOWS_ASM),src/flatcore.asm) $(ASM_
 ifeq ($(WINDOWS),1)
 	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \
 	 if command -v cygpath >/dev/null 2>&1; then \
-	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");$$${INCLUDE}"; \
+	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");${INCLUDE}"; \
 	 else \
-	   export INCLUDE="$$FASM_DIR/include;$$${INCLUDE}"; \
+	   export INCLUDE="$$FASM_DIR/include;${INCLUDE}"; \
 	 fi; \
 	"$(FASM)" "$(WINDOWS_ASM)" "$@"
 else
@@ -59,9 +59,9 @@ test: build
 ifeq ($(WINDOWS),1)
 	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \
 	 if command -v cygpath >/dev/null 2>&1; then \
-	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");$$${INCLUDE}"; \
+	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");${INCLUDE}"; \
 	 else \
-	   export INCLUDE="$$FASM_DIR/include;$$${INCLUDE}"; \
+	   export INCLUDE="$$FASM_DIR/include;${INCLUDE}"; \
 	 fi; \
 	"$(FASM)" tests/runtime-windows.asm "$(RUNTIME_TEST)"
 	@"$(RUNTIME_TEST)"

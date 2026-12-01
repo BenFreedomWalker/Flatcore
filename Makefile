@@ -24,6 +24,7 @@ WINDOWS := 1
 endif
 
 ASM_FILES := $(shell find src -type f -name '*.inc') $(shell find src -type f -name '*.asm')
+COMMANDS := help echo true false pwd cat ls mkdir rmdir rm touch cp mv clear uname basename dirname head wc ln readlink stat chmod kill sync id hostname uptime sleep
 
 ifeq ($(WINDOWS),1)
 BUILD_DIR := build/windows
@@ -72,7 +73,7 @@ ifeq ($(WINDOWS),1)
 	"$(FASM)" tests/runtime-windows.asm "$(RUNTIME_TEST)"
 	@"$(RUNTIME_TEST)"
 	@echo "Flatcore shared runtime and Windows backend tests passed."
-	@cmd.exe /c "$$$(cygpath -w tests/windows-smoke.bat)"
+	@cmd.exe /c "$$(cygpath -w tests/windows-smoke.bat)"
 else
 	"$(FASM)" tests/runtime-linux.asm "$(RUNTIME_TEST)"
 	"$(RUNTIME_TEST)"

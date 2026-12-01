@@ -45,9 +45,9 @@ ifeq ($(WINDOWS),1)
 	@mkdir -p "$(BUILD_DIR)"
 	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \
 	 if command -v cygpath >/dev/null 2>&1; then \
-	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");$${INCLUDE}"; \
+	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");$\${INCLUDE}"; \
 	 else \
-	   export INCLUDE="$$FASM_DIR/include;$${INCLUDE}"; \
+	   export INCLUDE="$$FASM_DIR/include;$\${INCLUDE}"; \
 	 fi; \
 	"$(FASM)" src/platform/windows/flatcore.asm "$@"
 	@echo "Built: $@"
@@ -59,16 +59,20 @@ endif
 
 links: $(FLATCORE)
 	@mkdir -p "$(BUILD_DIR)/bin"
+ifeq ($(WINDOWS),1)
+	@for command in $(COMMANDS); do cp -f "$(FLATCORE)" "$(BUILD_DIR)/bin/$$command.exe"; done
+else
 	@for command in $(COMMANDS); do ln -sfn ../$$(basename "$(FLATCORE)") "$(BUILD_DIR)/bin/$$command"; done
-	@echo "Created command links in $(BUILD_DIR)/bin"
+endif
+	@echo "Created command aliases in $(BUILD_DIR)/bin"
 
 test: build
 ifeq ($(WINDOWS),1)
 	@FASM_DIR="$$(dirname "$$(command -v "$(FASM)")")"; \
 	 if command -v cygpath >/dev/null 2>&1; then \
-	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");$${INCLUDE}"; \
+	   export INCLUDE="$$(cygpath -w "$$FASM_DIR/include");$\${INCLUDE}"; \
 	 else \
-	   export INCLUDE="$$FASM_DIR/include;$${INCLUDE}"; \
+	   export INCLUDE="$$FASM_DIR/include;$\${INCLUDE}"; \
 	 fi; \
 	"$(FASM)" tests/runtime-windows.asm "$(RUNTIME_TEST)"
 	@"$(RUNTIME_TEST)"
@@ -86,7 +90,7 @@ clean:
 
 install: build
 ifeq ($(WINDOWS),1)
-	@echo "Install is not supported by this Makefile on Windows; use the built executable and command links." >&2
+	@echo "Install is not supported by this Makefile on Windows; use the built executable and command aliases." >&2
 	@exit 2
 else
 	@mkdir -p "$(DESTDIR)$(PREFIX)/bin"

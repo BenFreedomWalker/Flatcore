@@ -279,15 +279,17 @@ fc_uptime_format_datetime:
 
     ; day-of-year = doe - (365*yoe + yoe/4 - yoe/100)
     mov rax, rbx
+    xor edx, edx
+    mov ecx, 100
+    div rcx
+    mov r9, rax                 ; year-of-era / 100
+
+    mov rax, rbx
     imul rax, 365
     mov rcx, rbx
     shr rcx, 2
     add rax, rcx
-    mov rcx, rbx
-    xor edx, edx
-    mov esi, 100
-    div rsi
-    sub rax, rdx
+    sub rax, r9
     mov r13, r8
     sub r13, rax                ; day-of-year
 

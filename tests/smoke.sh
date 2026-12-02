@@ -26,7 +26,7 @@ actual="$("$BIN" echo "$expected")"
 [[ "$("$BIN" uptime --version)" == 'Flatcore uptime 0.1' ]]
 [[ "$("$BIN" uptime -p)" == up* ]]
 [[ "$("$BIN" uptime --since)" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ UTC$ ]]
-[[ "$("$BIN" uptime)" == up* ]]
+[[ "$("$BIN" uptime)" =~ ^\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ up\ [0-9]+:[0-9]{2}$ ]]
 [[ "$("$BIN" basename '/tmp/flatcore-test/')" == 'flatcore-test' ]]
 [[ "$("$BIN" dirname '/tmp/flatcore-test/file.txt')" == '/tmp/flatcore-test' ]]
 [[ "$("$BIN" pwd)" == "$(pwd -P)" ]]
@@ -443,7 +443,7 @@ fi
     [[ "$id_output" == uid=* ]]
     [[ "$id_output" == *' gid='* ]]
     [[ -n "$("$BIN" hostname)" ]]
-    [[ "$("$BIN" uptime)" == *' seconds' ]]
+    [[ "$("$BIN" uptime)" =~ ^\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ up\ [0-9]+:[0-9]{2}$ ]]
     "$BIN" sleep 0
 
     printf 'a b\nc\n' > wc.txt

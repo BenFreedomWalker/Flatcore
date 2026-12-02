@@ -115,7 +115,8 @@ def command_tests():
         put(w,"cat1",p1); put(w,"cat2",p2); put(w,"empty",b"")
         for args, data, expected in [(("cat","cat1","cat2"),None,p1+p2),(("cat","-"),p2,p2),(("cat",),p1,p1),(("cat","empty"),None,b"")]:
             r=subprocess.run([str(BINARY),*args],cwd=w,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
-            check(f"cat {args}",r.returncode==0 and r.stdout==expected)
+            if r.returncode != 0 or r.stdout != expected:
+                fail(f"cat {args}: expected exit 0 and stdout {expected!r}", r)
         r=subprocess.run([str(BINARY),"cat","missing","cat1"],cwd=w,stdout=subprocess.PIPE,stderr=subprocess.PIPE)
         check("cat continues after missing operand",r.returncode!=0 and r.stdout==p1)
 

@@ -830,6 +830,7 @@ include 'src/common/startup.inc'
 include 'src/common/dispatcher.inc'
 include 'src/commands/help.inc'
 include 'src/commands/basic.inc'
+include 'src/commands/uptime.inc'
 include 'src/commands/path.inc'
 include 'src/commands/cat.inc'
 include 'src/commands/ls.inc'
@@ -925,6 +926,7 @@ import kernel32, \
     ReadFile, 'ReadFile', \
     CloseHandle, 'CloseHandle', \
     GetSystemTimeAsFileTime, 'GetSystemTimeAsFileTime', \
+    GetTickCount64, 'GetTickCount64', \
     SetFileTime, 'SetFileTime', \
     FindFirstFileA, 'FindFirstFileA', \
     FindNextFileA, 'FindNextFileA', \

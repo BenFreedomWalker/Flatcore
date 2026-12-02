@@ -60,7 +60,8 @@ def platform_tests():
         inc = Path(os.environ.get("FASM_INCLUDE") or (str(Path(path).resolve().parent / "include")))
         if not (inc / "win64a.inc").is_file():
             fail(f"win64a.inc not found in {inc}")
-        env["INCLUDE"] = str(inc)
+        cygpath = shutil.which("cygpath")
+        env["INCLUDE"] = subprocess.check_output([cygpath, "-w", str(inc)], text=True).strip() if cygpath else str(inc)
     src = ROOT / "tests" / ("runtime-windows.asm" if WINDOWS else "runtime-linux.asm")
     exe = ROOT / "build" / ("runtime-selftest.exe" if WINDOWS else "runtime-selftest")
     assembled = subprocess.run([fasm, str(src), str(exe)], cwd=ROOT, env=env,

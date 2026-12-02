@@ -22,6 +22,9 @@ expected='Flatcore smoke test'
 actual="$("$BIN" echo "$expected")"
 [[ "$actual" == "$expected" ]]
 [[ "$("$BIN" echo -n "$expected")" == "$expected" ]]
+[[ "$("$BIN" uptime --help | head -n 1)" == 'Usage: uptime [options]' ]]
+[[ "$("$BIN" uptime --version)" == 'Flatcore uptime 0.1' ]]
+[[ "$("$BIN" uptime -p)" == up* ]]
 [[ "$("$BIN" basename '/tmp/flatcore-test/')" == 'flatcore-test' ]]
 [[ "$("$BIN" dirname '/tmp/flatcore-test/file.txt')" == '/tmp/flatcore-test' ]]
 [[ "$("$BIN" pwd)" == "$(pwd -P)" ]]

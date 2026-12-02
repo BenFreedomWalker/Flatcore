@@ -192,15 +192,36 @@ fc_cmd_uptime:
     mov byte [r12], ' '
     inc r12
     mov rax, [fc_cmd_uptime_since_hour]
-    call fc_uptime_append_two_digits
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
     mov byte [r12], ':'
     inc r12
     mov rax, [fc_cmd_uptime_since_minute]
-    call fc_uptime_append_two_digits
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
     mov byte [r12], ':'
     inc r12
     mov rax, [fc_cmd_uptime_since_second]
-    call fc_uptime_append_two_digits
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
     mov byte [r12], ' '
     inc r12
     mov byte [r12], 'u'
@@ -230,7 +251,14 @@ fc_cmd_uptime:
     xor edx, edx
     mov ecx, 60
     div rcx
-    call fc_uptime_append_two_digits
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
     mov byte [r12], 10
     mov byte [r12 + 1], 0
 
@@ -242,18 +270,6 @@ fc_cmd_uptime:
     jnz .uptime_error
     xor eax, eax
     jmp .uptime_return
-
-; Append the low two decimal digits from RAX to the buffer at R12.
-fc_uptime_append_two_digits:
-    xor edx, edx
-    mov ecx, 10
-    div rcx
-    add al, '0'
-    add dl, '0'
-    mov [r12], al
-    mov [r12 + 1], dl
-    add r12, 2
-    ret
 
 .uptime_since:
     mov rdi, fc_cmd_uptime_seconds

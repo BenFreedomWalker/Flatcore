@@ -42,7 +42,7 @@ def invoke(*args, cwd, ok=True):
     return result
 
 def out(*args, cwd):
-    return invoke(*args, cwd=cwd).stdout.decode(errors="replace")
+    return invoke(*args, cwd=cwd).stdout
 
 def put(root, name, data=b"x"):
     p = root / name

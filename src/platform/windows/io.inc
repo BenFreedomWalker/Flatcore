@@ -184,3 +184,19 @@ fc_windows_set_normalized_error:
     mov qword [os_native_error], 0
     mov rax, -1
     ret
+
+; os_get_uptime(out_seconds) -> RAX=0/-1.
+; GetTickCount64 is available on Windows 7 and later.
+os_get_uptime:
+    push rbx
+    sub rsp, 40
+    mov rbx, rdi
+    call [GetTickCount64]
+    mov ecx, 1000
+    xor edx, edx
+    div rcx
+    mov [rbx], rax
+    add rsp, 40
+    pop rbx
+    xor eax, eax
+    ret

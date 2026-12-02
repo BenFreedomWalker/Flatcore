@@ -53,6 +53,7 @@ fc_cmd_uptime_up db 'up ', 0
 fc_cmd_uptime_day_suffix db ' days, ', 0
 fc_cmd_uptime_hour_suffix db ' hours, ', 0
 fc_cmd_uptime_minute_suffix db ' minutes', 0
+fc_cmd_uptime_comma db ', ', 0
 fc_cmd_uptime_second_suffix db ' seconds', 0
 fc_cmd_uptime_newline db 10, 0
 fc_cmd_uptime_help_text db 'Usage: uptime [options]', 10

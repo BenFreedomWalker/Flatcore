@@ -162,11 +162,25 @@ fc_cmd_uptime:
     xor eax, eax
     jmp .uptime_return
 .uptime_since:
-    mov rdi, [os_stderr]
-    mov rsi, fc_cmd_uptime_since_unavailable
+    mov rdi, fc_cmd_uptime_now_ns
+    call os_get_time
+    test eax, eax
+    jnz .uptime_error
+    mov rax, [fc_cmd_uptime_now_ns]
+    xor edx, edx
+    mov rcx, 1000000000
+    div rcx
+    sub rax, [fc_cmd_uptime_seconds]
+    mov rdi, rax
+    mov rsi, fc_cmd_uptime_since_buffer
+    call fc_uptime_format_datetime
+    mov rdi, [os_stdout]
+    mov rsi, fc_cmd_uptime_since_buffer
     mov rdx, os_write
     call fc_write_cstr
-    mov eax, 1
+    test eax, eax
+    jnz .uptime_error
+    xor eax, eax
     jmp .uptime_return
 .uptime_help:
     mov rdi, [os_stdout]
@@ -190,6 +204,259 @@ fc_cmd_uptime:
     mov eax, 1
 .uptime_return:
     add rsp, 8
+    pop r14
+    pop r13
+    pop r12
+    pop rbx
+    ret
+
+
+; Format a Unix timestamp as YYYY-MM-DD HH:MM:SS UTC.
+; Input RDI=seconds since Unix epoch, RSI=output buffer.
+; The conversion is Gregorian and timezone-independent (UTC).
+fc_uptime_format_datetime:
+    push rbx
+    push r12
+    push r13
+    push r14
+    push r15
+    mov r12, rsi
+
+    ; Split into whole days and time-of-day.
+    mov rax, rdi
+    xor edx, edx
+    mov ecx, 86400
+    div rcx
+    mov r14, rax
+    mov r13, rdx
+    mov rax, r13
+    xor edx, edx
+    mov ecx, 3600
+    div rcx
+    mov [fc_cmd_uptime_since_hour], rax
+    mov rax, rdx
+    xor edx, edx
+    mov ecx, 60
+    div rcx
+    mov [fc_cmd_uptime_since_minute], rax
+    mov [fc_cmd_uptime_since_second], rdx
+
+    ; Howard Hinnant's civil-from-days conversion, relative to 1970-01-01.
+    lea rax, [r14 + 719468]
+    xor edx, edx
+    mov ecx, 146097
+    div rcx
+    mov r15, rax                ; 400-year era
+    mov r8, rdx                 ; day of era
+    mov rax, r8
+    xor edx, edx
+    mov ecx, 1460
+    div rcx
+    mov r9, rax
+    mov rax, r8
+    xor edx, edx
+    mov ecx, 36524
+    div rcx
+    mov r10, rax
+    mov rax, r8
+    xor edx, edx
+    mov ecx, 146096
+    div rcx
+    mov r11, rax
+    mov rax, r8
+    sub rax, r9
+    add rax, r10
+    sub rax, r11
+    xor edx, edx
+    mov ecx, 365
+    div rcx
+    mov rbx, rax                ; year-of-era
+
+    ; Year = era * 400 + year-of-era.
+    imul rax, r15, 400
+    add rax, rbx
+    mov [fc_cmd_uptime_since_year], rax
+
+    ; Day-of-year.
+    mov rax, rbx
+    imul rax, 365
+    mov rcx, rbx
+    shr rcx, 2
+    add rax, rcx
+    mov rcx, rbx
+    mov rdx, rbx
+    mov rsi, 100
+    div rsi
+    sub rax, rdx
+    mov rcx, r8
+    sub rcx, rax
+    mov rax, rcx
+
+    ; March-based month index.
+    imul rax, 5
+    add rax, 2
+    xor edx, edx
+    mov ecx, 153
+    div rcx
+    mov r10, rax                ; month-prime
+    mov r11, rdx                ; remainder not used below
+    ; day = day-of-year - (153*month-prime+2)/5 + 1
+    mov rax, r10
+    imul rax, 153
+    add rax, 2
+    xor edx, edx
+    mov ecx, 5
+    div rcx
+    ; Recompute day-of-year from the original era day.
+    ; doy = doe - (365*yoe + yoe/4 - yoe/100)
+    mov rax, rbx
+    imul rax, 365
+    mov rcx, rbx
+    shr rcx, 2
+    add rax, rcx
+    mov rcx, rbx
+    xor edx, edx
+    mov esi, 100
+    div rsi
+    sub rax, rdx
+    mov rcx, r8
+    sub rcx, rax
+    mov rax, r10
+    imul rax, 153
+    add rax, 2
+    xor edx, edx
+    mov ecx, 5
+    div rcx
+    mov rax, rcx
+    ; day-of-year was in RCX but division above overwrote it; recompute compactly.
+    mov rax, rbx
+    imul rax, 365
+    mov rcx, rbx
+    shr rcx, 2
+    add rax, rcx
+    mov rcx, rbx
+    xor edx, edx
+    mov esi, 100
+    div rsi
+    sub rax, rdx
+    mov rcx, r8
+    sub rcx, rax
+    mov rax, r10
+    imul rax, 153
+    add rax, 2
+    xor edx, edx
+    mov ecx, 5
+    div rcx
+    ; day-of-year currently recomputed in RCX; quotient is month offset.
+    mov rax, rcx
+    ; Correct day using doy - floor((153*mp+2)/5) + 1.
+    ; Recompute floor term in RDX-independent registers.
+    mov rdx, r10
+    imul rdx, 153
+    add rdx, 2
+    mov rax, rdx
+    xor edx, edx
+    mov esi, 5
+    div rsi
+    mov rax, rcx
+    sub rax, rdx
+    inc rax
+    mov [fc_cmd_uptime_since_day], rax
+
+    ; month = mp + (mp < 10 ? 3 : -9)
+    mov rax, r10
+    cmp rax, 10
+    jae .month_after_jan
+    add rax, 3
+    jmp .month_ready
+.month_after_jan:
+    sub rax, 9
+.month_ready:
+    mov [fc_cmd_uptime_since_month], rax
+    cmp rax, 2
+    ja .year_ready
+    inc qword [fc_cmd_uptime_since_year]
+.year_ready:
+    ; Emit year, then fixed-width month/day/time fields.
+    mov rdi, [fc_cmd_uptime_since_year]
+    mov rsi, r12
+    mov edx, 16
+    call fc_u64toa
+    test rax, rax
+    js .format_error
+    add r12, rax
+    mov byte [r12], '-'
+    inc r12
+
+    mov eax, [fc_cmd_uptime_since_month]
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
+    mov byte [r12], '-'
+    inc r12
+
+    mov eax, [fc_cmd_uptime_since_day]
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
+    mov byte [r12], ' '
+    inc r12
+
+    mov eax, [fc_cmd_uptime_since_hour]
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
+    mov byte [r12], ':'
+    inc r12
+
+    mov eax, [fc_cmd_uptime_since_minute]
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
+    mov byte [r12], ':'
+    inc r12
+
+    mov eax, [fc_cmd_uptime_since_second]
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
+    mov byte [r12], ' '
+    mov byte [r12 + 1], 'U'
+    mov byte [r12 + 2], 'T'
+    mov byte [r12 + 3], 'C'
+    mov byte [r12 + 4], 10
+    mov byte [r12 + 5], 0
+    xor eax, eax
+    jmp .format_done
+.format_error:
+    mov eax, -1
+.format_done:
+    pop r15
     pop r14
     pop r13
     pop r12

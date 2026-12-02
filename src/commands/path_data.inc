@@ -15,7 +15,8 @@ fc_basic_registry:
     dq fc_cmd_touch_name, fc_cmd_touch
     dq fc_cmd_cp_name, fc_cmd_cp
     dq fc_cmd_mv_name, fc_cmd_mv
-fc_basic_registry_count = 15
+    dq fc_cmd_uptime_name, fc_cmd_uptime
+fc_basic_registry_count = 16
 
 fc_cmd_true_name     db 'true', 0
 fc_cmd_false_name    db 'false', 0
@@ -32,12 +33,33 @@ fc_cmd_stat_name     db 'stat', 0
 fc_cmd_touch_name    db 'touch', 0
 fc_cmd_cp_name       db 'cp', 0
 fc_cmd_mv_name       db 'mv', 0
+fc_cmd_uptime_name   db 'uptime', 0
 fc_cmd_cat_stdin_name db '-', 0
 fc_cmd_cat_error_text db 'flatcore: cat: input/output error', 10
 fc_cmd_cat_error_length = $ - fc_cmd_cat_error_text
 fc_cmd_echo_no_newline db '-n', 0
 fc_cmd_space db ' '
 fc_cmd_newline db 10
+
+fc_cmd_uptime_opt_pretty db '--pretty', 0
+fc_cmd_uptime_opt_since db '--since', 0
+fc_cmd_uptime_opt_help db '--help', 0
+fc_cmd_uptime_opt_version db '--version', 0
+fc_cmd_uptime_up db 'up ', 0
+fc_cmd_uptime_day_suffix db ' days, ', 0
+fc_cmd_uptime_hour_suffix db ' hours, ', 0
+fc_cmd_uptime_minute_suffix db ' minutes', 0
+fc_cmd_uptime_second_suffix db ' seconds', 0
+fc_cmd_uptime_newline db 10, 0
+fc_cmd_uptime_help_text db 'Usage: uptime [options]', 10
+                         db '  -p, --pretty   show uptime in pretty format', 10
+                         db '  -s, --since    show system boot time (not yet available)', 10
+                         db '  -h, --help     display this help and exit', 10
+                         db '  -V, --version  output version information and exit', 10, 0
+fc_cmd_uptime_version_text db 'Flatcore uptime 0.1', 10, 0
+fc_cmd_uptime_since_unavailable db 'flatcore: uptime: --since is not yet available', 10, 0
+fc_cmd_uptime_error_text db 'flatcore: uptime: cannot retrieve system uptime', 10, 0
+
 
 fc_cmd_path_newline db 10
 fc_cmd_dot db '.', 0
@@ -318,7 +340,7 @@ fc_help_catalogue:
     dq fc_help_name_sync, fc_help_desc_sync, 1
     dq fc_help_name_id, fc_help_desc_id, 1
     dq fc_help_name_hostname, fc_help_desc_hostname, 3
-    dq fc_help_name_uptime, fc_help_desc_uptime, 1
+    dq fc_help_name_uptime, fc_help_desc_uptime, 3
     dq fc_help_name_sleep, fc_help_desc_sleep, 1
     dq fc_help_name_stat, fc_help_desc_stat, 3
 fc_help_catalogue_count = 29

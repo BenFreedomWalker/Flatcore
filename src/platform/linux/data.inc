@@ -59,6 +59,14 @@ fc_cmd_uptime_hours dq 0
 fc_cmd_uptime_minutes dq 0
 fc_cmd_uptime_remainder dq 0
 fc_cmd_uptime_number rb 32
+fc_cmd_uptime_now_ns dq 0
+fc_cmd_uptime_since_buffer rb 64
+fc_cmd_uptime_since_year dq 0
+fc_cmd_uptime_since_month dq 0
+fc_cmd_uptime_since_day dq 0
+fc_cmd_uptime_since_hour dq 0
+fc_cmd_uptime_since_minute dq 0
+fc_cmd_uptime_since_second dq 0
 fc_cmd_uptime_sysinfo rb 112
 
 align 16

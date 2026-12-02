@@ -25,7 +25,7 @@ actual="$("$BIN" echo "$expected")"
 [[ "$("$BIN" uptime --help | head -n 1)" == 'Usage: uptime [options]' ]]
 [[ "$("$BIN" uptime --version)" == 'Flatcore uptime 0.1' ]]
 [[ "$("$BIN" uptime -p)" == up* ]]
-[[ "$("$BIN" uptime --since)" == ????-??-??\ \?\?:??:??\ UTC ]]
+[[ "$("$BIN" uptime --since)" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}\ UTC$ ]]
 [[ "$("$BIN" uptime)" == up* ]]
 [[ "$("$BIN" basename '/tmp/flatcore-test/')" == 'flatcore-test' ]]
 [[ "$("$BIN" dirname '/tmp/flatcore-test/file.txt')" == '/tmp/flatcore-test' ]]

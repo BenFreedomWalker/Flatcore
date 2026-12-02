@@ -42,6 +42,10 @@ fc_cmd_space db ' '
 fc_cmd_newline db 10
 
 fc_cmd_uptime_opt_pretty db '--pretty', 0
+fc_cmd_uptime_short_pretty db '-p', 0
+fc_cmd_uptime_short_since db '-s', 0
+fc_cmd_uptime_short_help db '-h', 0
+fc_cmd_uptime_short_version db '-V', 0
 fc_cmd_uptime_opt_since db '--since', 0
 fc_cmd_uptime_opt_help db '--help', 0
 fc_cmd_uptime_opt_version db '--version', 0

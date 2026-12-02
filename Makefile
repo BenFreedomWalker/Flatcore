@@ -5,6 +5,7 @@ SHELL := bash
 .DEFAULT_GOAL := build
 
 FASM ?= fasm
+PYTHON ?= python3
 FASM_INCLUDE ?=
 PREFIX ?= /usr/local
 DESTDIR ?=
@@ -62,6 +63,8 @@ else
 	"$(RUNTIME_TEST)"
 	@echo "Flatcore shared runtime helper tests passed."
 	@tests/smoke.sh "$(BUILD_DIR)"
+endif
+	@PYTHON_BIN="$(PYTHON)"; if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then PYTHON_BIN=python; fi; if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then echo "error: Python 3 is required for tests/smoke.py (set PYTHON=...)" >&2; exit 1; fi; "$PYTHON_BIN" tests/smoke.py "$(FLATCORE)"
 endif
 
 clean:

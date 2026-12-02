@@ -22,6 +22,21 @@ set "STEP=false exit status"
 "%BIN%" false
 if not errorlevel 1 goto failed
 
+set "STEP=uptime help and version"
+"%BIN%" uptime --help > "%OUT%"
+if errorlevel 1 goto failed
+findstr /c:"Usage: uptime [options]" "%OUT%" >nul
+if errorlevel 1 goto failed
+"%BIN%" uptime --version > "%OUT%"
+if errorlevel 1 goto failed
+findstr /c:"Flatcore uptime 0.1" "%OUT%" >nul
+if errorlevel 1 goto failed
+set "STEP=uptime pretty output"
+"%BIN%" uptime -p > "%OUT%"
+if errorlevel 1 goto failed
+findstr /b /c:"up " "%OUT%" >nul
+if errorlevel 1 goto failed
+
 set "STEP=echo output"
 "%BIN%" echo Flatcore-Windows-smoke > "%OUT%"
 set "ECHO_MATCH="

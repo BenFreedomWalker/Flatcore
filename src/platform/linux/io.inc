@@ -130,13 +130,14 @@ fc_linux_set_error:
 ; os_get_uptime(out_seconds) -> RAX=0/-1.
 ; Linux sysinfo reports elapsed seconds since boot in its first field.
 os_get_uptime:
+    mov r8, rdi
     mov eax, 99                  ; SYS_sysinfo
     mov rdi, fc_cmd_uptime_sysinfo
     syscall
     test rax, rax
     js .uptime_error
     mov rax, [fc_cmd_uptime_sysinfo]
-    mov [rdi], rax
+    mov [r8], rax
     xor eax, eax
     ret
 .uptime_error:

@@ -58,6 +58,14 @@ fc_cmd_touch_reference dq 0
 fc_cmd_touch_handle dq 0
 fc_cmd_touch_now dq 0
 
+align 8
+fc_cmd_uptime_seconds dq 0
+fc_cmd_uptime_days dq 0
+fc_cmd_uptime_hours dq 0
+fc_cmd_uptime_minutes dq 0
+fc_cmd_uptime_remainder dq 0
+fc_cmd_uptime_number rb 32
+
 ; Independent FindFirstFileW iterators (active, pending, HANDLE, FIND_DATA).
 align 16
 windows_dir_slots rb 8 * (16 + 592)

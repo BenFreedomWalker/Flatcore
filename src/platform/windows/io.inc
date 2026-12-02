@@ -189,14 +189,14 @@ fc_windows_set_normalized_error:
 ; GetTickCount64 is available on Windows 7 and later.
 os_get_uptime:
     push rbx
-    sub rsp, 40
+    sub rsp, 32
     mov rbx, rdi
     call [GetTickCount64]
     mov ecx, 1000
     xor edx, edx
     div rcx
     mov [rbx], rax
-    add rsp, 40
+    add rsp, 32
     pop rbx
     xor eax, eax
     ret

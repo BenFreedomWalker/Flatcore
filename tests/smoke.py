@@ -159,7 +159,6 @@ def main() -> int:
         succeeds("rm files", "rm", "source.bin", "moved.bin", cwd=work)
         absent("rm source", work / "source.bin")
         absent("rm moved file", work / "moved.bin")
-        succeeds("rmdir empty directory", "rmdir", "empty-dir", cwd=work) if False else None
         succeeds("mkdir empty directory", "mkdir", "empty-dir", cwd=work)
         succeeds("rmdir empty directory", "rmdir", "empty-dir", cwd=work)
         absent("rmdir result", work / "empty-dir")

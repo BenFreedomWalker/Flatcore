@@ -22,7 +22,17 @@ fc_cmd_uptime:
     test eax, eax
     jnz .uptime_pretty
     mov rdi, [r13 + rbx * 8]
+    mov rsi, fc_cmd_uptime_short_pretty
+    call fc_streq
+    test eax, eax
+    jnz .uptime_pretty
+    mov rdi, [r13 + rbx * 8]
     mov rsi, fc_cmd_uptime_opt_help
+    call fc_streq
+    test eax, eax
+    jnz .uptime_help
+    mov rdi, [r13 + rbx * 8]
+    mov rsi, fc_cmd_uptime_short_help
     call fc_streq
     test eax, eax
     jnz .uptime_help
@@ -32,7 +42,17 @@ fc_cmd_uptime:
     test eax, eax
     jnz .uptime_version
     mov rdi, [r13 + rbx * 8]
+    mov rsi, fc_cmd_uptime_short_version
+    call fc_streq
+    test eax, eax
+    jnz .uptime_version
+    mov rdi, [r13 + rbx * 8]
     mov rsi, fc_cmd_uptime_opt_since
+    call fc_streq
+    test eax, eax
+    jnz .uptime_since
+    mov rdi, [r13 + rbx * 8]
+    mov rsi, fc_cmd_uptime_short_since
     call fc_streq
     test eax, eax
     jnz .uptime_since

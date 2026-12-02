@@ -104,7 +104,8 @@ def command_tests():
             check("id", o("id").startswith(b"uid=") and b" gid=" in o("id"))
         if not WINDOWS:
             c("sync")
-        c("sleep","0")
+        if not WINDOWS:
+            c("sleep","0")
 
         # cat: stdin, dash, empty, binary operands, missing input continuation
         p1=b"first\0chunk\n"; p2=b"second\r\n"

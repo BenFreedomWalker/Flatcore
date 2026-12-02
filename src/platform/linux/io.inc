@@ -136,7 +136,7 @@ os_get_uptime:
     syscall
     test rax, rax
     js .uptime_error
-    mov rax, [fc_cmd_uptime_sysinfo]
+    mov rax, qword [fc_cmd_uptime_sysinfo]
     mov [r8], rax
     xor eax, eax
     ret

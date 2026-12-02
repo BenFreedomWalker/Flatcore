@@ -43,7 +43,18 @@ os_read:
     call fc_windows_set_normalized_error
     jmp .read_done
 .read_error:
+    ; ReadFile reports ERROR_BROKEN_PIPE when redirected stdin reaches EOF.
+    ; Normalize it to a successful zero-byte read, matching POSIX read().
+    sub rsp, 40
+    call [GetLastError]
+    add rsp, 40
+    cmp eax, 109                 ; ERROR_BROKEN_PIPE
+    je .read_eof
     call fc_windows_set_error
+    jmp .read_done
+.read_eof:
+    mov qword [r12], 0
+    xor eax, eax
 .read_done:
     add rsp, 48
     pop r12

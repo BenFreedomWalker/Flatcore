@@ -227,9 +227,8 @@ fc_uptime_format_datetime:
     xor edx, edx
     mov ecx, 86400
     div rcx
-    mov r14, rax
-    mov r13, rdx
-    mov rax, r13
+    mov r14, rax                ; days since 1970-01-01
+    mov rax, rdx
     xor edx, edx
     mov ecx, 3600
     div rcx
@@ -241,13 +240,15 @@ fc_uptime_format_datetime:
     mov [fc_cmd_uptime_since_minute], rax
     mov [fc_cmd_uptime_since_second], rdx
 
-    ; Howard Hinnant's civil-from-days conversion, relative to 1970-01-01.
+    ; Gregorian civil-from-days conversion (UTC).
     lea rax, [r14 + 719468]
     xor edx, edx
     mov ecx, 146097
     div rcx
     mov r15, rax                ; 400-year era
     mov r8, rdx                 ; day of era
+
+    ; year-of-era = (doe - doe/1460 + doe/36524 - doe/146096) / 365
     mov rax, r8
     xor edx, edx
     mov ecx, 1460
@@ -272,98 +273,41 @@ fc_uptime_format_datetime:
     div rcx
     mov rbx, rax                ; year-of-era
 
-    ; Year = era * 400 + year-of-era.
-    imul rax, r15, 400
-    add rax, rbx
-    mov [fc_cmd_uptime_since_year], rax
-
-    ; Day-of-year.
+    ; day-of-year = doe - (365*yoe + yoe/4 - yoe/100)
     mov rax, rbx
     imul rax, 365
     mov rcx, rbx
     shr rcx, 2
     add rax, rcx
     mov rcx, rbx
-    mov rdx, rbx
-    mov rsi, 100
+    xor edx, edx
+    mov esi, 100
     div rsi
     sub rax, rdx
-    mov rcx, r8
-    sub rcx, rax
-    mov rax, rcx
+    mov r13, r8
+    sub r13, rax                ; day-of-year
 
-    ; March-based month index.
+    ; March-based month index and day of month.
+    mov rax, r13
     imul rax, 5
     add rax, 2
     xor edx, edx
     mov ecx, 153
     div rcx
     mov r10, rax                ; month-prime
-    mov r11, rdx                ; remainder not used below
-    ; day = day-of-year - (153*month-prime+2)/5 + 1
+
     mov rax, r10
     imul rax, 153
     add rax, 2
     xor edx, edx
     mov ecx, 5
     div rcx
-    ; Recompute day-of-year from the original era day.
-    ; doy = doe - (365*yoe + yoe/4 - yoe/100)
-    mov rax, rbx
-    imul rax, 365
-    mov rcx, rbx
-    shr rcx, 2
-    add rax, rcx
-    mov rcx, rbx
-    xor edx, edx
-    mov esi, 100
-    div rsi
-    sub rax, rdx
-    mov rcx, r8
-    sub rcx, rax
-    mov rax, r10
-    imul rax, 153
-    add rax, 2
-    xor edx, edx
-    mov ecx, 5
-    div rcx
-    mov rax, rcx
-    ; day-of-year was in RCX but division above overwrote it; recompute compactly.
-    mov rax, rbx
-    imul rax, 365
-    mov rcx, rbx
-    shr rcx, 2
-    add rax, rcx
-    mov rcx, rbx
-    xor edx, edx
-    mov esi, 100
-    div rsi
-    sub rax, rdx
-    mov rcx, r8
-    sub rcx, rax
-    mov rax, r10
-    imul rax, 153
-    add rax, 2
-    xor edx, edx
-    mov ecx, 5
-    div rcx
-    ; day-of-year currently recomputed in RCX; quotient is month offset.
-    mov rax, rcx
-    ; Correct day using doy - floor((153*mp+2)/5) + 1.
-    ; Recompute floor term in RDX-independent registers.
-    mov rdx, r10
-    imul rdx, 153
-    add rdx, 2
-    mov rax, rdx
-    xor edx, edx
-    mov esi, 5
-    div rsi
-    mov rax, rcx
-    sub rax, rdx
+    mov r11, rax
+    mov rax, r13
+    sub rax, r11
     inc rax
     mov [fc_cmd_uptime_since_day], rax
 
-    ; month = mp + (mp < 10 ? 3 : -9)
     mov rax, r10
     cmp rax, 10
     jae .month_after_jan
@@ -373,12 +317,18 @@ fc_uptime_format_datetime:
     sub rax, 9
 .month_ready:
     mov [fc_cmd_uptime_since_month], rax
-    cmp rax, 2
+
+    ; Calendar year = era*400 + year-of-era, plus one for Jan/Feb.
+    imul rax, r15, 400
+    add rax, rbx
+    cmp qword [fc_cmd_uptime_since_month], 2
     ja .year_ready
-    inc qword [fc_cmd_uptime_since_year]
+    inc rax
 .year_ready:
-    ; Emit year, then fixed-width month/day/time fields.
-    mov rdi, [fc_cmd_uptime_since_year]
+    mov [fc_cmd_uptime_since_year], rax
+
+    ; Emit YYYY-MM-DD HH:MM:SS UTC and a newline.
+    mov rdi, rax
     mov rsi, r12
     mov edx, 16
     call fc_u64toa
@@ -388,7 +338,7 @@ fc_uptime_format_datetime:
     mov byte [r12], '-'
     inc r12
 
-    mov eax, [fc_cmd_uptime_since_month]
+    mov rax, [fc_cmd_uptime_since_month]
     xor edx, edx
     mov ecx, 10
     div rcx
@@ -400,7 +350,7 @@ fc_uptime_format_datetime:
     mov byte [r12], '-'
     inc r12
 
-    mov eax, [fc_cmd_uptime_since_day]
+    mov rax, [fc_cmd_uptime_since_day]
     xor edx, edx
     mov ecx, 10
     div rcx
@@ -412,7 +362,7 @@ fc_uptime_format_datetime:
     mov byte [r12], ' '
     inc r12
 
-    mov eax, [fc_cmd_uptime_since_hour]
+    mov rax, [fc_cmd_uptime_since_hour]
     xor edx, edx
     mov ecx, 10
     div rcx
@@ -424,7 +374,7 @@ fc_uptime_format_datetime:
     mov byte [r12], ':'
     inc r12
 
-    mov eax, [fc_cmd_uptime_since_minute]
+    mov rax, [fc_cmd_uptime_since_minute]
     xor edx, edx
     mov ecx, 10
     div rcx
@@ -436,7 +386,7 @@ fc_uptime_format_datetime:
     mov byte [r12], ':'
     inc r12
 
-    mov eax, [fc_cmd_uptime_since_second]
+    mov rax, [fc_cmd_uptime_since_second]
     xor edx, edx
     mov ecx, 10
     div rcx

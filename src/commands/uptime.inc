@@ -162,6 +162,10 @@ fc_cmd_uptime:
     xor eax, eax
     jmp .uptime_return
 .uptime_since:
+    mov rdi, fc_cmd_uptime_seconds
+    call os_get_uptime
+    test eax, eax
+    jnz .uptime_error
     mov rdi, fc_cmd_uptime_now_ns
     call os_get_time
     test eax, eax

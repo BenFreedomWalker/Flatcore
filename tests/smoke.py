@@ -7,7 +7,6 @@ Uses only the Python standard library. Run with:
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import sys
 import tempfile

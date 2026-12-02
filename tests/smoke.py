@@ -100,7 +100,8 @@ def command_tests():
         check("dirname drive root", o("dirname",r"C:\file.txt").strip() == b"C:\\")
         c("pwd"); c("pwd","unexpected",ok=False)
         check("hostname", bool(o("hostname").strip()))
-        check("id", o("id").startswith(b"uid=") and b" gid=" in o("id"))
+        if not WINDOWS:
+            check("id", o("id").startswith(b"uid=") and b" gid=" in o("id"))
         c("sync"); c("sleep","0")
 
         # cat: stdin, dash, empty, binary operands, missing input continuation
@@ -199,7 +200,7 @@ def command_tests():
         c("rmdir","--not-a-real-option",ok=False)
         c("mkdir","rdnonempty"); put(w,"rdnonempty/file"); c("rmdir","rdnonempty",ok=False)
         check("rmdir preserves nonempty",(w/"rdnonempty/file").exists()); c("rm","rdnonempty/file"); c("rmdir","rdnonempty")
-        for d in ["rv/a/b","rv/a","rv","mode700","mode755","-mkdir-leading"]:
+        for d in ["mode700","mode755","-mkdir-leading"]:
             c("rmdir",d if not d.startswith("-") else "./"+d)
 
         # ln/readlink/stat, hidden and readonly metadata

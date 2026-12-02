@@ -126,3 +126,19 @@ fc_linux_set_error:
     ret
 
 ; Backend diagnostic state and standard descriptors.
+
+; os_get_uptime(out_seconds) -> RAX=0/-1.
+; Linux sysinfo reports elapsed seconds since boot in its first field.
+os_get_uptime:
+    mov eax, 99                  ; SYS_sysinfo
+    mov rdi, fc_cmd_uptime_sysinfo
+    syscall
+    test rax, rax
+    js .uptime_error
+    mov rax, [fc_cmd_uptime_sysinfo]
+    mov [rdi], rax
+    xor eax, eax
+    ret
+.uptime_error:
+    neg eax
+    jmp fc_linux_set_error

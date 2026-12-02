@@ -78,7 +78,7 @@ def command_tests():
     with tempfile.TemporaryDirectory(prefix="flatcore-smoke-") as tmp:
         w = Path(tmp)
         help_output = invoke("help", cwd=w).stdout
-        available = set(re.findall(rb"^([a-z][a-z0-9_-]*)\\s{2,}", help_output, re.M))
+        available = set(re.findall(rb"^([a-z][a-z0-9_-]*)\s{2,}", help_output, re.M))
         def has_command(name): return name.encode() in available
         def c(*a, ok=True): return invoke(*a, cwd=w, ok=ok)
         def o(*a): return out(*a, cwd=w)

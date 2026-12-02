@@ -36,6 +36,11 @@ set "STEP=uptime pretty output"
 if errorlevel 1 goto failed
 findstr /b /c:"up " "%OUT%" >nul
 if errorlevel 1 goto failed
+set "STEP=uptime since output"
+"%BIN%" uptime --since > "%OUT%"
+if errorlevel 1 goto failed
+findstr /c:"UTC" "%OUT%" >nul
+if errorlevel 1 goto failed
 
 set "STEP=echo output"
 "%BIN%" echo Flatcore-Windows-smoke > "%OUT%"

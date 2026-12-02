@@ -85,9 +85,66 @@ def absent(label: str, path: Path) -> None:
         fail(f"{label}: path still exists: {path}")
 
 
+def run_platform_tests() -> None:
+    """Build and run the platform-specific runtime/backend self-tests."""
+    import shutil
+
+    windows = os.name == "nt"
+    runtime_source = ROOT / "tests" / ("runtime-windows.asm" if windows else "runtime-linux.asm")
+    runtime_binary = ROOT / "build" / ("runtime-selftest.exe" if windows else "runtime-selftest")
+    fasm = os.environ.get("FASM", "fasm")
+    fasm_path = shutil.which(fasm)
+    if fasm_path is None:
+        fail(f"FASM assembler not found: {fasm}")
+
+    env = os.environ.copy()
+    if windows:
+        include_dir = os.environ.get("FASM_INCLUDE")
+        if not include_dir:
+            include_dir = str(Path(fasm_path).resolve().parent / "include")
+        include_path = Path(include_dir)
+        if not (include_path / "win64a.inc").is_file():
+            fail(f"FASM Windows include file not found: {include_path / 'win64a.inc'}")
+        env["INCLUDE"] = str(include_path)
+
+    assembled = subprocess.run(
+        [fasm, str(runtime_source), str(runtime_binary)],
+        cwd=ROOT, env=env, text=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
+    )
+    if assembled.returncode != 0:
+        fail("runtime/backend self-test assembly failed", assembled)
+
+    runtime = subprocess.run(
+        [str(runtime_binary)], cwd=ROOT, env=env,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=False,
+    )
+    if runtime.returncode != 0:
+        fail("runtime/backend self-tests failed", runtime)
+    print("Flatcore shared runtime and platform backend tests passed.")
+
+    # Keep the broader legacy command smoke coverage active while it is
+    # progressively consolidated into this Python runner.
+    if windows:
+        smoke_script = ROOT / "tests" / "windows-smoke.bat"
+        command = ["cmd.exe", "/d", "/c", "call", str(smoke_script)]
+    else:
+        smoke_script = ROOT / "tests" / "smoke.sh"
+        command = ["bash", str(smoke_script), str(ROOT / "build")]
+    legacy = subprocess.run(
+        command, cwd=ROOT, env=env,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False,
+    )
+    if legacy.returncode != 0:
+        fail("platform command smoke tests failed", legacy)
+    print("Flatcore platform command smoke tests passed.")
+
+
 def main() -> int:
     if not BINARY.is_file():
         fail(f"Flatcore executable not found: {BINARY}")
+
+    run_platform_tests()
 
     with tempfile.TemporaryDirectory(prefix="flatcore-smoke-") as temp:
         work = Path(temp)

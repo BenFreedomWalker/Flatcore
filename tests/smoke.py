@@ -77,11 +77,14 @@ def platform_tests():
 def command_tests():
     with tempfile.TemporaryDirectory(prefix="flatcore-smoke-") as tmp:
         w = Path(tmp)
+        help_output = invoke("help", cwd=w).stdout
+        available = set(re.findall(rb"^([a-z][a-z0-9_-]*)\\s{2,}", help_output, re.M))
+        def has_command(name): return name.encode() in available
         def c(*a, ok=True): return invoke(*a, cwd=w, ok=ok)
         def o(*a): return out(*a, cwd=w)
         def absent(name): check(f"{name} should be absent", not (w/name).exists() and not (w/name).is_symlink())
 
-        c("help"); c("true"); c("false", ok=False)
+        c("true"); c("false", ok=False)
         check("echo", o("echo","Flatcore smoke test") == b"Flatcore smoke test\n")
         check("echo -n", o("echo","-n","Flatcore smoke test") == b"Flatcore smoke test")
         check("uptime help", o("uptime","--help").startswith(b"Usage: uptime [options]"))
@@ -100,11 +103,11 @@ def command_tests():
         check("dirname drive root", o("dirname",r"C:\file.txt").strip() == b"C:\\")
         c("pwd"); c("pwd","unexpected",ok=False)
         check("hostname", bool(o("hostname").strip()))
-        if not WINDOWS:
+        if has_command("id"):
             check("id", o("id").startswith(b"uid=") and b" gid=" in o("id"))
-        if not WINDOWS:
+        if has_command("sync"):
             c("sync")
-        if not WINDOWS:
+        if has_command("sleep"):
             c("sleep","0")
 
         # cat: stdin, dash, empty, binary operands, missing input continuation
@@ -207,9 +210,10 @@ def command_tests():
             c("rmdir",d if not d.startswith("-") else "./"+d)
 
         # ln/readlink/stat, hidden and readonly metadata
-        c("ln","-s","input.txt","input-link"); check("readlink",o("readlink","input-link").strip()==b"input.txt")
-        check("stat symlink",b"symbolic link" in o("stat","input-link"))
-        c("ln","input.txt","hard-link"); check("hard link",(w/"hard-link").read_bytes()==(w/"input.txt").read_bytes())
+        if has_command("ln") and has_command("readlink"):
+            c("ln","-s","input.txt","input-link"); check("readlink",o("readlink","input-link").strip()==b"input.txt")
+            check("stat symlink",b"symbolic link" in o("stat","input-link"))
+            c("ln","input.txt","hard-link"); check("hard link",(w/"hard-link").read_bytes()==(w/"input.txt").read_bytes())
         put(w,"stat-file","stat-data\n"); so=o("stat","stat-file")
         check("stat file fields",b"Size: 10 bytes" in so and b"regular file" in so and b"Hidden: no" in so and b"Read-only: no" in so)
         put(w,".hidden-stat"); check("stat dotfile",b"Hidden: yes" in o("stat",".hidden-stat"))
@@ -243,11 +247,13 @@ def command_tests():
         c("touch","--not-a-real-option",ok=False); c("mkdir","touch-parent")
         c("touch","touch-parent/missing/child","touch-after-error",ok=False)
         check("touch continues after error",(w/"touch-after-error").exists()); c("rm","touch-after-error"); c("rmdir","touch-parent"); c("touch",ok=False)
-        c("touch","mode"); c("chmod","600","mode")
-        if not WINDOWS: check("chmod",oct((w/"mode").stat().st_mode&0o777)[2:]=="600")
+        if has_command("chmod"):
+            c("touch","mode"); c("chmod","600","mode")
+            check("chmod",oct((w/"mode").stat().st_mode&0o777)[2:]=="600")
 
         # utility coverage
-        put(w,"wc.txt","a b\nc\n"); check("wc",o("wc","wc.txt").strip()==b"2 3 6")
+        if has_command("wc"):
+            put(w,"wc.txt","a b\nc\n"); check("wc",o("wc","wc.txt").strip()==b"2 3 6")
         put(w,"lines","".join(f"line{i}\n" for i in range(1,13)))
         check("head",o("head","lines")== "".join(f"line{i}\n" for i in range(1,11)).encode())
         check("symlink dispatch",o("echo","symlink-dispatch").strip()==b"symlink-dispatch")

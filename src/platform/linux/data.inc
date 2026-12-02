@@ -52,6 +52,15 @@ fc_cmd_touch_reference dq 0
 fc_cmd_touch_handle dq 0
 fc_cmd_touch_now dq 0
 
+align 8
+fc_cmd_uptime_seconds dq 0
+fc_cmd_uptime_days dq 0
+fc_cmd_uptime_hours dq 0
+fc_cmd_uptime_minutes dq 0
+fc_cmd_uptime_remainder dq 0
+fc_cmd_uptime_number rb 32
+fc_cmd_uptime_sysinfo rb 112
+
 align 16
 linux_stat_buffer rb 144
 linux_stat_buffer2 rb 144

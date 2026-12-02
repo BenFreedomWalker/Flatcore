@@ -15,6 +15,7 @@ include 'src/common/dispatcher.inc'
 include 'src/common/output.inc'
 include 'src/common/errors.inc'
 include 'src/commands/basic.inc'
+include 'src/commands/uptime.inc'
 include 'src/commands/path.inc'
 include 'src/commands/cat.inc'
 include 'src/commands/ls.inc'
@@ -72,5 +73,6 @@ import kernel32, \
     SetCurrentDirectoryW, 'SetCurrentDirectoryW', \
     SetFileTime, 'SetFileTime', \
     GetSystemTimeAsFileTime, 'GetSystemTimeAsFileTime', \
+    GetTickCount64, 'GetTickCount64', \
     GetFileInfoByHandle, 'GetFileInformationByHandle', \
     SetEndOfFileAPI, 'SetEndOfFile'

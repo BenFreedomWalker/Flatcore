@@ -67,6 +67,8 @@ fc_cmd_uptime:
     call os_get_uptime
     test eax, eax
     jnz .uptime_error
+    test r14d, r14d
+    jz .uptime_default
     mov rax, [fc_cmd_uptime_seconds]
     mov rdi, rax
     xor edx, edx
@@ -161,6 +163,98 @@ fc_cmd_uptime:
     call fc_write_cstr
     xor eax, eax
     jmp .uptime_return
+.uptime_default:
+    ; Default procps-style compact line: HH:MM:SS up H:MM.
+    mov rdi, fc_cmd_uptime_now_ns
+    call os_get_time
+    test eax, eax
+    jnz .uptime_error
+    mov rax, [fc_cmd_uptime_now_ns]
+    mov rcx, 1000000000
+    xor edx, edx
+    div rcx
+    xor edx, edx
+    mov ecx, 86400
+    div rcx
+    mov rax, rdx
+    xor edx, edx
+    mov ecx, 3600
+    div rcx
+    mov [fc_cmd_uptime_since_hour], rax
+    mov rax, rdx
+    xor edx, edx
+    mov ecx, 60
+    div rcx
+    mov [fc_cmd_uptime_since_minute], rax
+    mov [fc_cmd_uptime_since_second], rdx
+
+    mov r12, fc_cmd_uptime_since_buffer
+    mov byte [r12], ' '
+    inc r12
+    mov rax, [fc_cmd_uptime_since_hour]
+    call fc_uptime_append_two_digits
+    mov byte [r12], ':'
+    inc r12
+    mov rax, [fc_cmd_uptime_since_minute]
+    call fc_uptime_append_two_digits
+    mov byte [r12], ':'
+    inc r12
+    mov rax, [fc_cmd_uptime_since_second]
+    call fc_uptime_append_two_digits
+    mov byte [r12], ' '
+    inc r12
+    mov byte [r12], 'u'
+    mov byte [r12 + 1], 'p'
+    mov byte [r12 + 2], ' '
+    add r12, 3
+
+    ; Total elapsed hours, followed by two-digit minutes.
+    mov rax, [fc_cmd_uptime_seconds]
+    xor edx, edx
+    mov ecx, 3600
+    div rcx
+    mov rdi, rax
+    mov rsi, r12
+    mov edx, 32
+    call fc_u64toa
+    test rax, rax
+    js .uptime_error
+    add r12, rax
+    mov byte [r12], ':'
+    inc r12
+    mov rax, [fc_cmd_uptime_seconds]
+    xor edx, edx
+    mov ecx, 3600
+    div rcx
+    mov rax, rdx
+    xor edx, edx
+    mov ecx, 60
+    div rcx
+    call fc_uptime_append_two_digits
+    mov byte [r12], 10
+    mov byte [r12 + 1], 0
+
+    mov rdi, [os_stdout]
+    mov rsi, fc_cmd_uptime_since_buffer
+    mov rdx, os_write
+    call fc_write_cstr
+    test eax, eax
+    jnz .uptime_error
+    xor eax, eax
+    jmp .uptime_return
+
+; Append the low two decimal digits from RAX to the buffer at R12.
+fc_uptime_append_two_digits:
+    xor edx, edx
+    mov ecx, 10
+    div rcx
+    add al, '0'
+    add dl, '0'
+    mov [r12], al
+    mov [r12 + 1], dl
+    add r12, 2
+    ret
+
 .uptime_since:
     mov rdi, fc_cmd_uptime_seconds
     call os_get_uptime

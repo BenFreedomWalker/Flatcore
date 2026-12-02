@@ -106,6 +106,11 @@ fc_cmd_uptime:
     mov rdx, os_write
     call fc_write_cstr
 .uptime_hours:
+    cmp qword [fc_cmd_uptime_hours], 0
+    jne .uptime_print_hours
+    cmp qword [fc_cmd_uptime_days], 0
+    je .uptime_minutes
+.uptime_print_hours:
     mov rdi, [fc_cmd_uptime_hours]
     mov rsi, fc_cmd_uptime_number
     mov edx, 32
@@ -118,6 +123,7 @@ fc_cmd_uptime:
     mov rsi, fc_cmd_uptime_hour_suffix
     mov rdx, os_write
     call fc_write_cstr
+.uptime_minutes:
     mov rdi, [fc_cmd_uptime_minutes]
     mov rsi, fc_cmd_uptime_number
     mov edx, 32
@@ -132,6 +138,10 @@ fc_cmd_uptime:
     call fc_write_cstr
     test r14d, r14d
     jnz .uptime_newline
+    mov rdi, [os_stdout]
+    mov rsi, fc_cmd_uptime_comma
+    mov rdx, os_write
+    call fc_write_cstr
     mov rdi, [fc_cmd_uptime_remainder]
     mov rsi, fc_cmd_uptime_number
     mov edx, 32

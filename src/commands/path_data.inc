@@ -58,11 +58,10 @@ fc_cmd_uptime_second_suffix db ' seconds', 0
 fc_cmd_uptime_newline db 10, 0
 fc_cmd_uptime_help_text db 'Usage: uptime [options]', 10
                          db '  -p, --pretty   show uptime in pretty format', 10
-                         db '  -s, --since    show system boot time (not yet available)', 10
+                         db '  -s, --since    show system boot time in UTC', 10
                          db '  -h, --help     display this help and exit', 10
                          db '  -V, --version  output version information and exit', 10, 0
 fc_cmd_uptime_version_text db 'Flatcore uptime 0.1', 10, 0
-fc_cmd_uptime_since_unavailable db 'flatcore: uptime: --since is not yet available', 10, 0
 fc_cmd_uptime_error_text db 'flatcore: uptime: cannot retrieve system uptime', 10, 0
 
 

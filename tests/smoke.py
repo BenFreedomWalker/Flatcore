@@ -93,7 +93,7 @@ def command_tests():
         check("dirname POSIX", o("dirname","/tmp/flatcore-test/file.txt").strip() == b"/tmp/flatcore-test")
         check("basename Windows", o("basename",r"C:\folder\file.txt").strip() == b"file.txt")
         check("basename root", o("basename","/").strip() == b"/")
-        check("basename drive root", o("basename",r"C:\").strip() == b"\\")
+        check("basename drive root", o("basename","C:\\").strip() == b"\\")
         check("dirname relative", o("dirname","file.txt").strip() == b".")
         check("dirname root", o("dirname","/file.txt").strip() == b"/")
         check("dirname Windows", o("dirname",r"C:\folder\file.txt").strip() == r"C:\folder".encode())

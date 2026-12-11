@@ -41,6 +41,9 @@ with tempfile.TemporaryDirectory(prefix="flatcore95-smoke-") as directory:
     help_output = run("help", cwd=root).stdout
     if b"Commands:" not in help_output or b"touch" not in help_output:
         raise SystemExit(f"help output did not list the supported commands: {help_output!r}")
+    for command in (b"basename", b"dirname", b"stat", b"uptime"):
+        if command not in help_output:
+            raise SystemExit(f"help output did not include {command.decode()}")
     unknown = run("not-a-command", cwd=root, expected=127)
     if not unknown.stderr:
         raise SystemExit("unknown commands should report an error on stderr")
@@ -54,9 +57,23 @@ with tempfile.TemporaryDirectory(prefix="flatcore95-smoke-") as directory:
     if not run("pwd", cwd=root).stdout:
         raise SystemExit("pwd returned an empty path")
 
+    if run("basename", "folder/file.txt", cwd=root).stdout != b"file.txt\r\n":
+        raise SystemExit("basename output mismatch")
+    if run("dirname", "folder/file.txt", cwd=root).stdout != b"folder\r\n":
+        raise SystemExit("dirname output mismatch")
+    if not run("hostname", cwd=root).stdout.strip():
+        raise SystemExit("hostname returned an empty name")
+    if b"Usage: uptime" not in run("uptime", "--help", cwd=root).stdout:
+        raise SystemExit("uptime help output mismatch")
+    if not run("uptime", "-p", cwd=root).stdout.startswith(b"up "):
+        raise SystemExit("uptime pretty output mismatch")
+
     run("mkdir", "folder with spaces", cwd=root)
     file_path = root / "folder with spaces" / "sample.txt"
     file_path.write_bytes(b"flatcore95")
+    stat_output = run("stat", "folder with spaces/sample.txt", cwd=root).stdout
+    if b"sample.txt" not in stat_output or b"10 bytes" not in stat_output:
+        raise SystemExit(f"stat output mismatch: {stat_output!r}")
     if run("cat", "folder with spaces/sample.txt", cwd=root).stdout != b"flatcore95":
         raise SystemExit("cat output mismatch")
     run("cat", "missing.txt", cwd=root, expected=1)

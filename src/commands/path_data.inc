@@ -1,4 +1,23 @@
 ; Shared path-command registry and immutable diagnostics.
+if defined FC32
+fc_basic_registry:
+    dd fc_cmd_true_name, fc32_cmd_true
+    dd fc_cmd_false_name, fc32_cmd_false
+    dd fc_cmd_echo_name, fc32_cmd_echo
+    dd fc_cmd_pwd_name, fc32_cmd_pwd
+    dd fc_cmd_basename_name, fc32_cmd_basename
+    dd fc_cmd_dirname_name, fc32_cmd_dirname
+    dd fc_cmd_cat_name, fc32_cmd_cat
+    dd fc_cmd_ls_name, fc32_cmd_ls
+    dd fc_cmd_mkdir_name, fc32_cmd_mkdir
+    dd fc_cmd_rmdir_name, fc32_cmd_rmdir
+    dd fc_cmd_rm_name, fc32_cmd_rm
+    dd fc_cmd_stat_name, fc32_cmd_stat
+    dd fc_cmd_touch_name, fc32_cmd_touch
+    dd fc_cmd_cp_name, fc32_cmd_cp
+    dd fc_cmd_mv_name, fc32_cmd_mv
+    dd fc_cmd_uptime_name, fc32_cmd_uptime
+else
 fc_basic_registry:
     dq fc_cmd_true_name, fc_cmd_true
     dq fc_cmd_false_name, fc_cmd_false
@@ -16,6 +35,7 @@ fc_basic_registry:
     dq fc_cmd_cp_name, fc_cmd_cp
     dq fc_cmd_mv_name, fc_cmd_mv
     dq fc_cmd_uptime_name, fc_cmd_uptime
+end if
 fc_basic_registry_count = 16
 
 fc_cmd_true_name     db 'true', 0
@@ -318,6 +338,37 @@ fc_help_spaces db '            '
 
 ; One shared help catalogue. Flags: 1=Linux, 2=Windows, 3=both.
 fc_help_catalogue:
+if defined FC32
+    dd fc_help_name_help, fc_help_desc_help, 3
+    dd fc_help_name_echo, fc_help_desc_echo, 3
+    dd fc_help_name_true, fc_help_desc_true, 3
+    dd fc_help_name_false, fc_help_desc_false, 3
+    dd fc_help_name_pwd, fc_help_desc_pwd, 3
+    dd fc_help_name_cat, fc_help_desc_cat, 3
+    dd fc_help_name_ls, fc_help_desc_ls, 3
+    dd fc_help_name_mkdir, fc_help_desc_mkdir, 3
+    dd fc_help_name_rmdir, fc_help_desc_rmdir, 3
+    dd fc_help_name_rm, fc_help_desc_rm, 3
+    dd fc_help_name_touch, fc_help_desc_touch, 3
+    dd fc_help_name_cp, fc_help_desc_cp, 3
+    dd fc_help_name_mv, fc_help_desc_mv, 3
+    dd fc_help_name_clear, fc_help_desc_clear, 1
+    dd fc_help_name_uname, fc_help_desc_uname, 1
+    dd fc_help_name_basename, fc_help_desc_basename, 3
+    dd fc_help_name_dirname, fc_help_desc_dirname, 3
+    dd fc_help_name_head, fc_help_desc_head, 3
+    dd fc_help_name_wc, fc_help_desc_wc, 1
+    dd fc_help_name_ln, fc_help_desc_ln, 1
+    dd fc_help_name_readlink, fc_help_desc_readlink, 1
+    dd fc_help_name_chmod, fc_help_desc_chmod, 1
+    dd fc_help_name_kill, fc_help_desc_kill, 1
+    dd fc_help_name_sync, fc_help_desc_sync, 1
+    dd fc_help_name_id, fc_help_desc_id, 1
+    dd fc_help_name_hostname, fc_help_desc_hostname, 3
+    dd fc_help_name_uptime, fc_help_desc_uptime, 3
+    dd fc_help_name_sleep, fc_help_desc_sleep, 1
+    dd fc_help_name_stat, fc_help_desc_stat, 3
+else
     dq fc_help_name_help, fc_help_desc_help, 3
     dq fc_help_name_echo, fc_help_desc_echo, 3
     dq fc_help_name_true, fc_help_desc_true, 3
@@ -347,4 +398,5 @@ fc_help_catalogue:
     dq fc_help_name_uptime, fc_help_desc_uptime, 3
     dq fc_help_name_sleep, fc_help_desc_sleep, 1
     dq fc_help_name_stat, fc_help_desc_stat, 3
+end if
 fc_help_catalogue_count = 29

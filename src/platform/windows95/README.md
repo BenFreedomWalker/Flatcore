@@ -12,10 +12,8 @@ Windows to run its focused smoke tests.
 
 This target uses PE32/x86 and ANSI Kernel32 APIs available on Windows 95/98;
 it does not import Unicode APIs or APIs added in later Windows releases. File
-paths and console text therefore use the active Windows ANSI code page. The
-current shared runtime has an FC64-only calling convention, so this is a
-separate initial 32-bit command implementation rather than a build of the
-shared FC64 command modules.
+paths and console text therefore use the active Windows ANSI code page. It
+uses 32-bit entries from the shared command registry and help catalogue, with
+x86-specific command handlers; it cannot execute code using the FC64 ABI.
 
-Commands currently supported: `help`, `echo`, `true`, `false`, `pwd`, `ls`,
-`cat`, `mkdir`, `rmdir`, `rm`, `cp`, `mv`, and `touch`.
+Windows-only `hostname` is provided by the x86 backend.

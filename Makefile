@@ -46,7 +46,7 @@ build: $(FLATCORE)
 
 build-windows95: $(WINDOWS95)
 
-$(WINDOWS95): $(WINDOWS95_ASM)
+$(WINDOWS95): $(WINDOWS95_ASM) $(ASM_FILES)
 	@mkdir -p "$(BUILD_DIR)"
 	"$(FASM)" "$(WINDOWS95_ASM)" "$@"
 	@echo "Built: $@"

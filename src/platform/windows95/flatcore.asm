@@ -1,7 +1,7 @@
 ; Minimal native Windows 95/98 backend.
 ; This is PE32/x86 and intentionally uses only ANSI Kernel32 APIs available
 ; on Windows 95. The shared runtime currently requires the FC64 ABI, so this
-; target has a separate 32-bit entry point and command dispatcher.
+; target selects the FC32 ports and 32-bit backend.
 
 macro invoke function,[argument]
 {
@@ -11,6 +11,7 @@ macro invoke function,[argument]
     call [function]
 }
 
+FC32 = 1
 format PE console
 entry start
 
@@ -95,74 +96,15 @@ start:
     test eax, eax
     jnz show_help
     mov esi, command_buffer
-    mov edi, echo_name
+    mov edi, hostname_name
     call string_equal
     test eax, eax
-    jnz echo_command
-    mov esi, command_buffer
-    mov edi, true_name
-    call string_equal
-    test eax, eax
-    jnz exit_success
-    mov esi, command_buffer
-    mov edi, false_name
-    call string_equal
-    test eax, eax
-    jnz exit_failure
-    mov esi, command_buffer
-    mov edi, pwd_name
-    call string_equal
-    test eax, eax
-    jnz pwd_command
-    mov esi, command_buffer
-    mov edi, cat_name
-    call string_equal
-    test eax, eax
-    jnz cat_command
-    mov esi, command_buffer
-    mov edi, ls_name
-    call string_equal
-    test eax, eax
-    jnz ls_command
-    mov esi, command_buffer
-    mov edi, mkdir_name
-    call string_equal
-    test eax, eax
-    jnz mkdir_command
-    mov esi, command_buffer
-    mov edi, rmdir_name
-    call string_equal
-    test eax, eax
-    jnz rmdir_command
-    mov esi, command_buffer
-    mov edi, rm_name
-    call string_equal
-    test eax, eax
-    jnz rm_command
-    mov esi, command_buffer
-    mov edi, cp_name
-    call string_equal
-    test eax, eax
-    jnz cp_command
-    mov esi, command_buffer
-    mov edi, mv_name
-    call string_equal
-    test eax, eax
-    jnz mv_command
-    mov esi, command_buffer
-    mov edi, touch_name
-    call string_equal
-    test eax, eax
-    jnz touch_command
-
-    mov esi, unknown_command
-    call write_stderr
-    mov eax, 127
+    jnz hostname_command
+    call fc32_dispatch
     jmp exit_process
 
 show_help:
-    mov esi, help_text
-    call write_stdout
+    call fc32_cmd_help
     jmp exit_success
 
 echo_command:
@@ -339,6 +281,329 @@ ls_command:
     invoke FindClose, [find_handle]
     jmp exit_success
 
+basename_command:
+    call next_argument
+    test eax, eax
+    jz usage_error
+    mov [source_path], eax
+    mov esi, eax
+    call string_length
+    mov [path_length], eax
+    cmp dword [path_length], 0
+    je .basename_empty
+    cmp dword [path_length], 1
+    jne .basename_trim
+    mov esi, [source_path]
+    mov al, [esi]
+    cmp al, '/'
+    je .basename_root
+    cmp al, '\'
+    je .basename_root
+.basename_trim:
+    mov ecx, [path_length]
+    cmp ecx, 3
+    jne .basename_trim_loop
+    mov esi, [source_path]
+    cmp byte [esi + 1], ':'
+    jne .basename_trim_loop
+    mov al, [esi + 2]
+    cmp al, '/'
+    je .basename_drive_root
+    cmp al, '\'
+    je .basename_drive_root
+.basename_trim_loop:
+    mov ecx, [path_length]
+    cmp ecx, 1
+    jbe .basename_find
+    mov esi, [source_path]
+    mov al, [esi + ecx - 1]
+    cmp al, '/'
+    je .basename_trim_one
+    cmp al, '\'
+    jne .basename_find
+.basename_trim_one:
+    dec dword [path_length]
+    jmp .basename_trim_loop
+.basename_drive_root:
+    mov esi, [source_path]
+    add esi, 2
+    mov edx, 1
+    call write_stdout_n
+    jmp .basename_newline
+.basename_root:
+    mov esi, [source_path]
+    mov edx, 1
+    call write_stdout_n
+    jmp .basename_newline
+.basename_find:
+    mov ecx, [path_length]
+.basename_scan:
+    test ecx, ecx
+    jz .basename_start
+    dec ecx
+    mov esi, [source_path]
+    mov al, [esi + ecx]
+    cmp al, '/'
+    je .basename_found
+    cmp al, '\'
+    jne .basename_scan
+.basename_found:
+    inc ecx
+.basename_start:
+    mov esi, [source_path]
+    add esi, ecx
+    mov edx, [path_length]
+    sub edx, ecx
+    call write_stdout_n
+.basename_newline:
+    mov esi, newline
+    mov edx, 2
+    call write_stdout_n
+    jmp exit_success
+.basename_empty:
+    mov esi, newline
+    mov edx, 2
+    call write_stdout_n
+    jmp exit_success
+
+dirname_command:
+    call next_argument
+    test eax, eax
+    jz usage_error
+    mov [source_path], eax
+    mov esi, eax
+    call string_length
+    mov [path_length], eax
+    cmp eax, 0
+    je .dirname_dot
+.dirname_trim:
+    mov ecx, [path_length]
+    cmp ecx, 1
+    jbe .dirname_root_check
+    mov esi, [source_path]
+    mov al, [esi + ecx - 1]
+    cmp al, '/'
+    je .dirname_trim_one
+    cmp al, '\'
+    jne .dirname_scan_start
+.dirname_trim_one:
+    dec dword [path_length]
+    jmp .dirname_trim
+.dirname_root_check:
+    mov esi, [source_path]
+    mov al, [esi]
+    cmp al, '/'
+    je .dirname_root
+    cmp al, '\'
+    je .dirname_root
+.dirname_scan_start:
+    mov ecx, [path_length]
+.dirname_scan:
+    test ecx, ecx
+    jz .dirname_no_separator
+    dec ecx
+    mov esi, [source_path]
+    mov al, [esi + ecx]
+    cmp al, '/'
+    je .dirname_separator
+    cmp al, '\'
+    jne .dirname_scan
+.dirname_separator:
+    test ecx, ecx
+    jz .dirname_root
+    cmp ecx, 2
+    jne .dirname_prefix
+    mov esi, [source_path]
+    cmp byte [esi + 1], ':'
+    jne .dirname_prefix
+    mov edx, 3
+    jmp .dirname_write
+.dirname_prefix:
+    mov edx, ecx
+.dirname_write:
+    mov esi, [source_path]
+    call write_stdout_n
+    jmp .dirname_newline
+.dirname_no_separator:
+    mov esi, [source_path]
+    cmp dword [path_length], 2
+    jb .dirname_dot
+    cmp byte [esi + 1], ':'
+    jne .dirname_dot
+    mov edx, 2
+    call write_stdout_n
+    jmp .dirname_newline
+.dirname_root:
+    mov esi, [source_path]
+    mov edx, 1
+    call write_stdout_n
+    jmp .dirname_newline
+.dirname_dot:
+    mov esi, dot_path
+    mov edx, 1
+    call write_stdout_n
+.dirname_newline:
+    mov esi, newline
+    mov edx, 2
+    call write_stdout_n
+    jmp exit_success
+
+stat_command:
+    call next_argument
+    test eax, eax
+    jz usage_error
+    mov [source_path], eax
+    invoke FindFirstFileA, eax, find_data
+    cmp eax, -1
+    je api_error
+    mov [find_handle], eax
+    mov esi, stat_file_prefix
+    call write_stdout
+    mov esi, [source_path]
+    call write_stdout
+    mov esi, newline
+    mov edx, 2
+    call write_stdout_n
+    mov esi, stat_size_prefix
+    call write_stdout
+    mov eax, dword [find_data + 32]
+    mov edx, dword [find_data + 28]
+    call write_u64
+    mov esi, stat_bytes_suffix
+    call write_stdout
+    mov eax, dword [find_data]
+    test eax, 10h
+    jz .stat_regular
+    mov esi, stat_type_directory
+    jmp .stat_type
+.stat_regular:
+    mov esi, stat_type_file
+.stat_type:
+    mov esi, stat_type_prefix
+    call write_stdout
+    test dword [find_data], 10h
+    jz .stat_type_file_name
+    mov esi, stat_type_directory
+    jmp .stat_type_print
+.stat_type_file_name:
+    mov esi, stat_type_file
+.stat_type_print:
+    call write_stdout
+    mov esi, newline
+    mov edx, 2
+    call write_stdout_n
+    invoke FindClose, [find_handle]
+    jmp exit_success
+
+uptime_command:
+    call next_argument
+    test eax, eax
+    jz .uptime_default
+    mov [source_path], eax
+    mov esi, eax
+    mov edi, fc_cmd_uptime_opt_help
+    call string_equal
+    test eax, eax
+    jnz .uptime_help
+    mov esi, [source_path]
+    mov edi, fc_cmd_uptime_short_help
+    call string_equal
+    test eax, eax
+    jnz .uptime_help
+    mov esi, [source_path]
+    mov edi, fc_cmd_uptime_opt_version
+    call string_equal
+    test eax, eax
+    jnz .uptime_version
+    mov esi, [source_path]
+    mov edi, fc_cmd_uptime_short_version
+    call string_equal
+    test eax, eax
+    jnz .uptime_version
+    mov esi, [source_path]
+    mov edi, fc_cmd_uptime_opt_pretty
+    call string_equal
+    test eax, eax
+    jnz .uptime_pretty
+    mov esi, [source_path]
+    mov edi, fc_cmd_uptime_short_pretty
+    call string_equal
+    test eax, eax
+    jnz .uptime_pretty
+    mov eax, 2
+    jmp exit_process
+.uptime_help:
+    mov esi, fc_cmd_uptime_help_text
+    call write_stdout
+    jmp exit_success
+.uptime_version:
+    mov esi, fc_cmd_uptime_version_text
+    call write_stdout
+    jmp exit_success
+.uptime_pretty:
+    mov esi, fc_cmd_uptime_up
+    call write_stdout
+    call uptime_seconds
+    call write_u32
+    mov esi, fc_cmd_uptime_second_suffix
+    call write_stdout
+    mov esi, newline
+    mov edx, 2
+    call write_stdout_n
+    jmp exit_success
+.uptime_default:
+    invoke GetLocalTime, system_time
+    mov esi, uptime_clock_prefix
+    call write_stdout
+    movzx eax, word [system_time + 8]
+    call write_two_digits
+    mov esi, uptime_colon
+    mov edx, 1
+    call write_stdout_n
+    movzx eax, word [system_time + 10]
+    call write_two_digits
+    mov esi, uptime_colon
+    mov edx, 1
+    call write_stdout_n
+    movzx eax, word [system_time + 12]
+    call write_two_digits
+    mov esi, uptime_up_separator
+    call write_stdout
+    call uptime_seconds
+    xor edx, edx
+    mov ecx, 3600
+    div ecx
+    mov [uptime_hours], eax
+    mov eax, edx
+    xor edx, edx
+    mov ecx, 60
+    div ecx
+    mov [uptime_minutes], eax
+    mov eax, [uptime_hours]
+    call write_u32
+    mov esi, uptime_colon
+    call write_stdout_n
+    mov eax, [uptime_minutes]
+    call write_two_digits
+    mov esi, newline
+    mov edx, 2
+    call write_stdout_n
+    jmp exit_success
+
+hostname_command:
+    mov dword [computer_name_length], 256
+    invoke GetComputerNameA, computer_name_buffer, computer_name_length
+    test eax, eax
+    jz api_error
+    mov esi, computer_name_buffer
+    mov eax, [computer_name_length]
+    mov edx, eax
+    call write_stdout_n
+    mov esi, newline
+    mov edx, 2
+    call write_stdout_n
+    jmp exit_success
+
 no_command:
     jmp show_help
 
@@ -368,7 +633,45 @@ exit_failure:
     mov eax, 1
 
 exit_process:
+    cmp dword [fc32_dispatching], 0
+    jne .return_status
     invoke ExitProcess, eax
+.return_status:
+    ret
+
+; Dispatch the selected command through the shared registry's FC32 layout.
+fc32_dispatch:
+    push ebx
+    push esi
+    push edi
+    mov ebx, fc_basic_registry
+    mov ecx, fc_basic_registry_count
+.search:
+    test ecx, ecx
+    jz .unknown
+    mov esi, command_buffer
+    mov edi, [ebx]
+    call string_equal
+    test eax, eax
+    jnz .found
+    add ebx, 8
+    dec ecx
+    jmp .search
+.found:
+    mov dword [fc32_dispatching], 1
+    mov eax, [ebx + 4]
+    call eax
+    mov dword [fc32_dispatching], 0
+    jmp .return
+.unknown:
+    mov esi, unknown_command
+    call write_stderr
+    mov eax, 127
+.return:
+    pop edi
+    pop esi
+    pop ebx
+    ret
 
 ; Skip spaces and tabs in ESI.
 skip_spaces:
@@ -479,7 +782,152 @@ write_stdout_n:
 .done:
     ret
 
+write_u32:
+    push ebx
+    push edi
+    mov edi, number_buffer + 31
+    mov byte [edi], 0
+    dec edi
+    mov ebx, 10
+.u32_loop:
+    xor edx, edx
+    div ebx
+    add dl, '0'
+    mov [edi], dl
+    dec edi
+    test eax, eax
+    jnz .u32_loop
+    lea esi, [edi + 1]
+    call write_stdout
+    pop edi
+    pop ebx
+    ret
+
+write_u64:
+    push ebx
+    push edi
+    mov [number_low], eax
+    mov [number_high], edx
+    mov edi, number_buffer + 31
+    mov byte [edi], 0
+    dec edi
+    mov ebx, 10
+.u64_loop:
+    mov eax, [number_high]
+    xor edx, edx
+    div ebx
+    mov [number_high], eax
+    mov eax, [number_low]
+    div ebx
+    mov [number_low], eax
+    add dl, '0'
+    mov [edi], dl
+    dec edi
+    mov eax, [number_high]
+    or eax, [number_low]
+    jnz .u64_loop
+    lea esi, [edi + 1]
+    call write_stdout
+    pop edi
+    pop ebx
+    ret
+
+write_two_digits:
+    xor edx, edx
+    mov ecx, 10
+    div ecx
+    add al, '0'
+    add dl, '0'
+    mov [two_digit_buffer], al
+    mov [two_digit_buffer + 1], dl
+    mov esi, two_digit_buffer
+    mov edx, 2
+    jmp write_stdout_n
+
+uptime_seconds:
+    call [GetTickCount]
+    xor edx, edx
+    mov ecx, 1000
+    div ecx
+    ret
+
+fc32_cmd_help:
+    push ebx
+    push ebp
+    push esi
+    mov esi, fc_help_title
+    call write_stdout
+    mov esi, fc_help_newline
+    call write_stdout
+    mov esi, fc_help_usage_prefix
+    call write_stdout
+    mov esi, fc_help_binary
+    call write_stdout
+    mov esi, fc_help_usage_suffix
+    call write_stdout
+    mov esi, fc_help_newline
+    call write_stdout
+    mov esi, fc_help_newline
+    call write_stdout
+    mov esi, fc_help_commands_heading
+    call write_stdout
+    mov esi, fc_help_newline
+    call write_stdout
+    mov ebp, fc_help_catalogue
+    mov ebx, fc_help_catalogue_count
+.help_loop:
+    test ebx, ebx
+    jz .help_done
+    test dword [ebp + 8], 2
+    jz .help_next
+    mov esi, [ebp]
+    call write_stdout
+    mov esi, [ebp]
+    call string_length
+    mov ecx, 12
+    sub ecx, eax
+    jbe .help_description
+    mov esi, fc_help_spaces
+    mov edx, ecx
+    call write_stdout_n
+.help_description:
+    mov esi, [ebp + 4]
+    call write_stdout
+    mov esi, fc_help_newline
+    call write_stdout
+.help_next:
+    add ebp, 12
+    dec ebx
+    jmp .help_loop
+.help_done:
+    mov esi, fc_help_footer
+    call write_stdout
+    xor eax, eax
+    pop esi
+    pop ebp
+    pop ebx
+    ret
+
+fc32_cmd_true = exit_success
+fc32_cmd_false = exit_failure
+fc32_cmd_echo = echo_command
+fc32_cmd_pwd = pwd_command
+fc32_cmd_basename = basename_command
+fc32_cmd_dirname = dirname_command
+fc32_cmd_cat = cat_command
+fc32_cmd_ls = ls_command
+fc32_cmd_mkdir = mkdir_command
+fc32_cmd_rmdir = rmdir_command
+fc32_cmd_rm = rm_command
+fc32_cmd_stat = stat_command
+fc32_cmd_touch = touch_command
+fc32_cmd_cp = cp_command
+fc32_cmd_mv = mv_command
+fc32_cmd_uptime = uptime_command
+
 section '.data' data readable writeable
+include 'src/commands/path_data.inc'
+include 'src/commands/help_data.inc'
 stdin_handle dd 0
 stdout_handle dd 0
 stderr_handle dd 0
@@ -489,13 +937,24 @@ source_path dd 0
 bytes_read dd 0
 bytes_written dd 0
 arguments dd 0
+fc32_dispatching dd 0
+path_length dd 0
+number_low dd 0
+number_high dd 0
+uptime_hours dd 0
+uptime_minutes dd 0
+computer_name_length dd 256
 command_buffer rb 256
 command_line_buffer rb 32768
 cwd_buffer rb 4096
+computer_name_buffer rb 256
 io_buffer rb 4096
 find_pattern rb 260
 find_data rb 320
 current_file_time rb 8
+system_time rb 16
+number_buffer rb 32
+two_digit_buffer rb 2
 align 4
 find_name = find_data + 44
 
@@ -512,14 +971,29 @@ rm_name db 'rm', 0
 cp_name db 'cp', 0
 mv_name db 'mv', 0
 touch_name db 'touch', 0
+hostname_name db 'hostname', 0
 dot_path db '.', 0
 newline db 13, 10
 help_text db 'Flatcore for Windows 95/98', 13, 10
-         db 'Commands: help echo true false pwd ls cat mkdir rmdir rm cp mv touch', 13, 10, 0
+         db 'Shared command registry and help catalogue.', 13, 10, 0
 unknown_command db 'flatcore95: unknown command', 13, 10, 0
 usage_text db 'flatcore95: missing or invalid path argument', 13, 10, 0
 api_error_text db 'flatcore95: Windows API operation failed', 13, 10, 0
 startup_error_text db 'flatcore95: invalid command line', 13, 10, 0
+fc_help_title db 'Flatcore - Windows 95/98 x86', 0
+fc_help_binary db 'flatcore95.exe', 0
+fc_help_newline db 13, 10, 0
+fc_help_footer db 0
+fc_help_platform_mask dd 2
+stat_file_prefix db '  File: ', 0
+stat_size_prefix db '  Size: ', 0
+stat_bytes_suffix db ' bytes', 13, 10, 0
+stat_type_prefix db '  Type: ', 0
+stat_type_directory db 'directory', 0
+stat_type_file db 'regular file', 0
+uptime_clock_prefix db ' ', 0
+uptime_colon db ':'
+uptime_up_separator db ' up ', 0
 
 section '.idata' import data readable writeable
 dd rva kernel32_lookup, 0, 0, rva kernel32_name, rva kernel32_iat
@@ -533,6 +1007,8 @@ kernel32_lookup:
     dd rva import_DeleteFileA, rva import_CopyFileA
     dd rva import_MoveFileA, rva import_GetCurrentDirectoryA
     dd rva import_GetSystemTimeAsFileTime, rva import_SetFileTime
+    dd rva import_GetComputerNameA, rva import_GetTickCount
+    dd rva import_GetLocalTime
     dd rva import_FindFirstFileA, rva import_FindNextFileA
     dd rva import_FindClose, rva import_ExitProcess
     dd 0
@@ -552,6 +1028,9 @@ MoveFileA dd rva import_MoveFileA
 GetCurrentDirectoryA dd rva import_GetCurrentDirectoryA
 GetSystemTimeAsFileTime dd rva import_GetSystemTimeAsFileTime
 SetFileTime dd rva import_SetFileTime
+GetComputerNameA dd rva import_GetComputerNameA
+GetTickCount dd rva import_GetTickCount
+GetLocalTime dd rva import_GetLocalTime
 FindFirstFileA dd rva import_FindFirstFileA
 FindNextFileA dd rva import_FindNextFileA
 FindClose dd rva import_FindClose
@@ -588,6 +1067,12 @@ import_GetSystemTimeAsFileTime dw 0
     db 'GetSystemTimeAsFileTime', 0
 import_SetFileTime dw 0
     db 'SetFileTime', 0
+import_GetComputerNameA dw 0
+    db 'GetComputerNameA', 0
+import_GetTickCount dw 0
+    db 'GetTickCount', 0
+import_GetLocalTime dw 0
+    db 'GetLocalTime', 0
 import_FindFirstFileA dw 0
     db 'FindFirstFileA', 0
 import_FindNextFileA dw 0

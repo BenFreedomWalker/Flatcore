@@ -27,6 +27,8 @@ endif
 
 ASM_FILES := $(shell find src -type f -name '*.inc') $(shell find src -type f -name '*.asm')
 BUILD_DIR := build
+WINDOWS95 := $(BUILD_DIR)/flatcore95.exe
+WINDOWS95_ASM := src/platform/windows95/flatcore.asm
 
 ifeq ($(WINDOWS),1)
 FLATCORE := $(BUILD_DIR)/flatcore.exe
@@ -38,9 +40,16 @@ RUNTIME_TEST := $(BUILD_DIR)/runtime-selftest
 WINDOWS_ASM :=
 endif
 
-.PHONY: build test clean install
+.PHONY: build build-windows95 test test-windows95 clean install
 
 build: $(FLATCORE)
+
+build-windows95: $(WINDOWS95)
+
+$(WINDOWS95): $(WINDOWS95_ASM)
+	@mkdir -p "$(BUILD_DIR)"
+	"$(FASM)" "$(WINDOWS95_ASM)" "$@"
+	@echo "Built: $@"
 
 $(FLATCORE): $(if $(filter 1,$(WINDOWS)),$(WINDOWS_ASM),src/flatcore.asm) $(ASM_FILES)
 	@mkdir -p "$(BUILD_DIR)"
@@ -57,6 +66,9 @@ endif
 
 test: build
 	@PYTHON_BIN="$(PYTHON)"; if ! command -v "$$PYTHON_BIN" >/dev/null 2>&1; then PYTHON_BIN=python; fi; if ! command -v "$$PYTHON_BIN" >/dev/null 2>&1; then echo "error: Python 3 is required for tests/smoke.py (set PYTHON=...)" >&2; exit 1; fi; FASM="$(FASM)" FASM_INCLUDE="$(FASM_INCLUDE)" "$$PYTHON_BIN" tests/smoke.py "$(FLATCORE)"
+
+test-windows95: build-windows95
+	@PYTHON_BIN="$(PYTHON)"; if ! command -v "$$PYTHON_BIN" >/dev/null 2>&1; then PYTHON_BIN=python; fi; if ! command -v "$$PYTHON_BIN" >/dev/null 2>&1; then echo "error: Python 3 is required for tests/windows95-smoke.py (set PYTHON=...)" >&2; exit 1; fi; "$$PYTHON_BIN" tests/windows95-smoke.py "$(WINDOWS95)"
 
 clean:
 	rm -rf build

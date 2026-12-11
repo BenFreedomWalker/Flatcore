@@ -13,11 +13,17 @@ binary = Path(sys.argv[1]).resolve()
 checks = 0
 
 
-def run(*args: str, cwd: Path, expected: int = 0) -> subprocess.CompletedProcess[bytes]:
+def run(
+    *args: str,
+    cwd: Path,
+    expected: int = 0,
+    input_data: bytes | None = None,
+) -> subprocess.CompletedProcess[bytes]:
     global checks
     result = subprocess.run(
         [str(binary), *args],
         cwd=cwd,
+        input=input_data,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         check=False,
@@ -51,6 +57,12 @@ with tempfile.TemporaryDirectory(prefix="flatcore95-smoke-") as directory:
 
     if run("echo", "Flatcore 95", cwd=root).stdout != b"Flatcore 95\r\n":
         raise SystemExit("echo output mismatch")
+    if run("echo", "one", "two words", cwd=root).stdout != b"one two words\r\n":
+        raise SystemExit("echo did not tokenize and join quoted arguments")
+    if run("echo", "-n", "no newline", cwd=root).stdout != b"no newline":
+        raise SystemExit("echo -n output mismatch")
+    if run("echo", cwd=root).stdout != b"\r\n":
+        raise SystemExit("echo without arguments should print a newline")
     run("true", cwd=root)
     run("false", cwd=root, expected=1)
 
@@ -76,7 +88,22 @@ with tempfile.TemporaryDirectory(prefix="flatcore95-smoke-") as directory:
         raise SystemExit(f"stat output mismatch: {stat_output!r}")
     if run("cat", "folder with spaces/sample.txt", cwd=root).stdout != b"flatcore95":
         raise SystemExit("cat output mismatch")
+    if run("cat", cwd=root, input_data=b"stdin data").stdout != b"stdin data":
+        raise SystemExit("cat without operands should copy standard input")
+    if run("cat", "-", cwd=root, input_data=b"dash input").stdout != b"dash input":
+        raise SystemExit("cat - should copy standard input")
+    (root / "cat-first.txt").write_bytes(b"first")
+    (root / "cat-second.txt").write_bytes(b"second")
+    if run("cat", "cat-first.txt", "cat-second.txt", cwd=root).stdout != b"firstsecond":
+        raise SystemExit("cat did not concatenate multiple files")
     run("cat", "missing.txt", cwd=root, expected=1)
+    head_input = b"".join(f"line {line}\r\n".encode() for line in range(1, 13))
+    head_expected = b"".join(f"line {line}\r\n".encode() for line in range(1, 11))
+    (root / "head.txt").write_bytes(head_input)
+    if run("head", "head.txt", cwd=root).stdout != head_expected:
+        raise SystemExit("head did not limit file output to ten lines")
+    if run("head", cwd=root, input_data=head_input).stdout != head_expected:
+        raise SystemExit("head without operands should read standard input")
     run("cp", "folder with spaces/sample.txt", "copy.txt", cwd=root)
     if (root / "copy.txt").read_bytes() != b"flatcore95":
         raise SystemExit("cp did not copy file contents")

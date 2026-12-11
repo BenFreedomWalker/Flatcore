@@ -1,7 +1,7 @@
-; Minimal native Windows 95/98 backend.
+; Native Windows 95/98 PE32 backend.
 ; This is PE32/x86 and intentionally uses only ANSI Kernel32 APIs available
-; on Windows 95. The shared runtime currently requires the FC64 ABI, so this
-; target selects the FC32 ports and 32-bit backend.
+; on Windows 95. The x86 handlers use the shared command registry and data,
+; with platform-specific implementations for the FC64 runtime commands.
 
 macro invoke function,[argument]
 {
@@ -108,14 +108,44 @@ show_help:
     jmp exit_success
 
 echo_command:
-    mov esi, [arguments]
+    mov byte [echo_has_argument], 0
+    mov byte [echo_append_newline], 1
+    call next_argument
+    test eax, eax
+    jz .echo_finish
+    mov [source_path], eax
+    mov esi, eax
+    mov edi, echo_no_newline_option
+    call string_equal
+    test eax, eax
+    jz .echo_emit
+    mov byte [echo_append_newline], 0
+.echo_next:
+    call next_argument
+    test eax, eax
+    jz .echo_finish
+    mov [source_path], eax
+.echo_emit:
+    cmp byte [echo_has_argument], 0
+    je .echo_argument
+    mov esi, fc_cmd_space
+    mov edx, 1
+    call write_stdout_n
+.echo_argument:
+    mov byte [echo_has_argument], 1
+    mov esi, [source_path]
     call string_length
     mov edx, eax
-    mov esi, [arguments]
+    mov esi, [source_path]
     call write_stdout_n
+    jmp .echo_next
+.echo_finish:
+    cmp byte [echo_append_newline], 0
+    je .echo_done
     mov esi, newline
     mov edx, 2
     call write_stdout_n
+.echo_done:
     jmp exit_success
 
 pwd_command:
@@ -175,30 +205,152 @@ touch_command:
     invoke CloseHandle, [file_handle]
     jmp api_error
 
-cat_command:
-    call next_argument
-    test eax, eax
-    jz usage_error
-    invoke CreateFileA, eax, 80000000h, 1, 0, 3, 80h, 0
-    cmp eax, -1
-    je api_error
-    mov [file_handle], eax
+cat_stream:
 .cat_read:
     invoke ReadFile, [file_handle], io_buffer, 4096, bytes_read, 0
     test eax, eax
-    jz .cat_close_error
+    jz .cat_stream_error
     mov edx, [bytes_read]
     test edx, edx
-    jz .cat_done
+    jz .cat_stream_done
     mov esi, io_buffer
     call write_stdout_n
+    test eax, eax
+    jnz .cat_stream_error
     jmp .cat_read
-.cat_close_error:
+.cat_stream_error:
+    mov eax, 1
+    ret
+.cat_stream_done:
+    xor eax, eax
+    ret
+
+cat_report_error:
+    mov esi, fc_cmd_cat_error_text
+    mov edx, fc_cmd_cat_error_length
+    invoke WriteFile, [stderr_handle], esi, edx, bytes_written, 0
+    ret
+
+cat_command:
+    mov byte [cat_failed], 0
+    call next_argument
+    test eax, eax
+    jnz .cat_operand
+    mov eax, [stdin_handle]
+    mov [file_handle], eax
+    call cat_stream
+    test eax, eax
+    jz .cat_done
+    mov byte [cat_failed], 1
+    call cat_report_error
+    jmp .cat_done
+.cat_operand:
+    mov [source_path], eax
+    mov esi, eax
+    mov edi, fc_cmd_cat_stdin_name
+    call string_equal
+    test eax, eax
+    jnz .cat_stdin
+    invoke CreateFileA, [source_path], 80000000h, 1, 0, 3, 80h, 0
+    cmp eax, -1
+    je .cat_open_error
+    mov [file_handle], eax
+    call cat_stream
+    push eax
     invoke CloseHandle, [file_handle]
-    jmp api_error
+    pop eax
+    test eax, eax
+    jz .cat_next_operand
+    mov byte [cat_failed], 1
+    call cat_report_error
+    jmp .cat_next_operand
+.cat_stdin:
+    mov eax, [stdin_handle]
+    mov [file_handle], eax
+    call cat_stream
+    test eax, eax
+    jz .cat_next_operand
+    mov byte [cat_failed], 1
+    call cat_report_error
+    jmp .cat_next_operand
+.cat_open_error:
+    mov byte [cat_failed], 1
+    call cat_report_error
+.cat_next_operand:
+    call next_argument
+    test eax, eax
+    jnz .cat_operand
 .cat_done:
+    movzx eax, byte [cat_failed]
+    jmp exit_process
+
+head_stream:
+    mov dword [head_lines_remaining], 10
+.head_read:
+    invoke ReadFile, [file_handle], io_buffer, 4096, bytes_read, 0
+    test eax, eax
+    jz .head_error
+    mov ecx, [bytes_read]
+    test ecx, ecx
+    jz .head_success
+    xor edx, edx
+.head_scan:
+    cmp edx, ecx
+    jae .head_emit_chunk
+    cmp byte [io_buffer + edx], 10
+    jne .head_scan_next
+    dec dword [head_lines_remaining]
+    inc edx
+    cmp dword [head_lines_remaining], 0
+    je .head_emit_final
+    jmp .head_scan
+.head_scan_next:
+    inc edx
+    jmp .head_scan
+.head_emit_final:
+    mov esi, io_buffer
+    call write_stdout_n
+    test eax, eax
+    jnz .head_error
+    jmp .head_success
+.head_emit_chunk:
+    mov edx, ecx
+    mov esi, io_buffer
+    call write_stdout_n
+    test eax, eax
+    jnz .head_error
+    jmp .head_read
+.head_success:
+    xor eax, eax
+    ret
+.head_error:
+    mov eax, 1
+    ret
+
+head_command:
+    call next_argument
+    test eax, eax
+    jz .head_stdin
+    mov [source_path], eax
+    mov esi, eax
+    mov edi, fc_cmd_cat_stdin_name
+    call string_equal
+    test eax, eax
+    jnz .head_stdin
+    invoke CreateFileA, [source_path], 80000000h, 1, 0, 3, 80h, 0
+    cmp eax, -1
+    je api_error
+    mov [file_handle], eax
+    call head_stream
+    push eax
     invoke CloseHandle, [file_handle]
-    jmp exit_success
+    pop eax
+    jmp exit_process
+.head_stdin:
+    mov eax, [stdin_handle]
+    mov [file_handle], eax
+    call head_stream
+    jmp exit_process
 
 cp_command:
     call next_argument
@@ -776,10 +928,32 @@ write_stderr:
 
 ; Write EDX bytes from ESI to the process standard output handle.
 write_stdout_n:
-    test edx, edx
-    jz .done
-    invoke WriteFile, [stdout_handle], esi, edx, bytes_written, 0
-.done:
+    push ebx
+    push edi
+    mov edi, esi
+    mov ebx, edx
+.write_loop:
+    test ebx, ebx
+    jz .write_success
+    invoke WriteFile, [stdout_handle], edi, ebx, bytes_written, 0
+    test eax, eax
+    jz .write_failed
+    mov eax, [bytes_written]
+    test eax, eax
+    jz .write_failed
+    cmp eax, ebx
+    ja .write_failed
+    add edi, eax
+    sub ebx, eax
+    jmp .write_loop
+.write_success:
+    xor eax, eax
+    jmp .write_done
+.write_failed:
+    mov eax, -1
+.write_done:
+    pop edi
+    pop ebx
     ret
 
 write_u32:
@@ -915,6 +1089,7 @@ fc32_cmd_pwd = pwd_command
 fc32_cmd_basename = basename_command
 fc32_cmd_dirname = dirname_command
 fc32_cmd_cat = cat_command
+fc32_cmd_head = head_command
 fc32_cmd_ls = ls_command
 fc32_cmd_mkdir = mkdir_command
 fc32_cmd_rmdir = rmdir_command
@@ -943,7 +1118,11 @@ number_low dd 0
 number_high dd 0
 uptime_hours dd 0
 uptime_minutes dd 0
+head_lines_remaining dd 0
 computer_name_length dd 256
+cat_failed db 0
+echo_has_argument db 0
+echo_append_newline db 1
 command_buffer rb 256
 command_line_buffer rb 32768
 cwd_buffer rb 4096
@@ -972,6 +1151,7 @@ cp_name db 'cp', 0
 mv_name db 'mv', 0
 touch_name db 'touch', 0
 hostname_name db 'hostname', 0
+echo_no_newline_option db '-n', 0
 dot_path db '.', 0
 newline db 13, 10
 help_text db 'Flatcore for Windows 95/98', 13, 10

@@ -17,6 +17,8 @@ fc_basic_registry:
     dd fc_cmd_cp_name, fc32_cmd_cp
     dd fc_cmd_mv_name, fc32_cmd_mv
     dd fc_cmd_uptime_name, fc32_cmd_uptime
+    dd fc_help_name_head, fc32_cmd_head
+fc_basic_registry_count = 17
 else
 fc_basic_registry:
     dq fc_cmd_true_name, fc_cmd_true
@@ -35,8 +37,8 @@ fc_basic_registry:
     dq fc_cmd_cp_name, fc_cmd_cp
     dq fc_cmd_mv_name, fc_cmd_mv
     dq fc_cmd_uptime_name, fc_cmd_uptime
-end if
 fc_basic_registry_count = 16
+end if
 
 fc_cmd_true_name     db 'true', 0
 fc_cmd_false_name    db 'false', 0

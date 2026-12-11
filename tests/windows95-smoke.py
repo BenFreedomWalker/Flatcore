@@ -59,6 +59,8 @@ with tempfile.TemporaryDirectory(prefix="flatcore95-smoke-") as directory:
         raise SystemExit("echo output mismatch")
     if run("echo", "one", "two words", cwd=root).stdout != b"one two words\r\n":
         raise SystemExit("echo did not tokenize and join quoted arguments")
+    if run("echo", 'quoted "value"', cwd=root).stdout != b'quoted "value"\r\n':
+        raise SystemExit("argument parsing did not preserve an escaped quote")
     if run("echo", "-n", "no newline", cwd=root).stdout != b"no newline":
         raise SystemExit("echo -n output mismatch")
     if run("echo", cwd=root).stdout != b"\r\n":
@@ -68,9 +70,12 @@ with tempfile.TemporaryDirectory(prefix="flatcore95-smoke-") as directory:
 
     if not run("pwd", cwd=root).stdout:
         raise SystemExit("pwd returned an empty path")
+    run("pwd", "unexpected", cwd=root, expected=2)
 
     if run("basename", "folder/file.txt", cwd=root).stdout != b"file.txt\r\n":
         raise SystemExit("basename output mismatch")
+    if run("basename", "folder with spaces/file.txt", cwd=root).stdout != b"file.txt\r\n":
+        raise SystemExit("basename did not preserve a quoted path")
     if run("dirname", "folder/file.txt", cwd=root).stdout != b"folder\r\n":
         raise SystemExit("dirname output mismatch")
     if not run("hostname", cwd=root).stdout.strip():
@@ -79,8 +84,13 @@ with tempfile.TemporaryDirectory(prefix="flatcore95-smoke-") as directory:
         raise SystemExit("uptime help output mismatch")
     if not run("uptime", "-p", cwd=root).stdout.startswith(b"up "):
         raise SystemExit("uptime pretty output mismatch")
+    if b"UTC" not in run("uptime", "--since", cwd=root).stdout:
+        raise SystemExit("uptime --since should report the UTC boot time")
 
     run("mkdir", "folder with spaces", cwd=root)
+    run("mkdir", "multi-dir-one", "multi-dir-two", cwd=root)
+    if not (root / "multi-dir-one").is_dir() or not (root / "multi-dir-two").is_dir():
+        raise SystemExit("mkdir did not process multiple directory operands")
     file_path = root / "folder with spaces" / "sample.txt"
     file_path.write_bytes(b"flatcore95")
     stat_output = run("stat", "folder with spaces/sample.txt", cwd=root).stdout
@@ -113,11 +123,16 @@ with tempfile.TemporaryDirectory(prefix="flatcore95-smoke-") as directory:
     run("touch", "touched.txt", cwd=root)
     if not (root / "touched.txt").is_file():
         raise SystemExit("touch did not create a file")
+    run("touch", "touch-one.txt", "touch-two.txt", cwd=root)
+    if not (root / "touch-one.txt").is_file() or not (root / "touch-two.txt").is_file():
+        raise SystemExit("touch did not process multiple file operands")
+    run("touch", cwd=root, expected=2)
     if b"sample.txt" not in run("ls", "folder with spaces", cwd=root).stdout:
         raise SystemExit("ls did not list the expected file")
     run("rm", "moved.txt", cwd=root)
-    run("rm", "touched.txt", cwd=root)
+    run("rm", "touched.txt", "touch-one.txt", "touch-two.txt", cwd=root)
     run("rm", "folder with spaces/sample.txt", cwd=root)
     run("rmdir", "folder with spaces", cwd=root)
+    run("rmdir", "multi-dir-one", "multi-dir-two", cwd=root)
 
 print(f"Windows 95 smoke tests passed ({checks} commands).")

@@ -16,4 +16,7 @@ paths and console text therefore use the active Windows ANSI code page. It
 uses 32-bit entries from the shared command registry and help catalogue, with
 x86-specific command handlers; it cannot execute code using the FC64 ABI.
 
-Windows-only `hostname` is provided by the x86 backend.
+The FC32 entry point builds a bounded ANSI `argc`/`argv` vector and calls
+registry handlers with `EAX=argc` and `EDX=argv`. Its read/write adapters use
+32-bit Windows handles and normalize broken-pipe stdin EOF. Several handlers
+still implement only a subset of the shared command options and behavior.

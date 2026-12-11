@@ -1,6 +1,7 @@
 ; Shared path-command registry and immutable diagnostics.
 if defined FC32
 fc_basic_registry:
+    dd fc_help_name_help, fc32_cmd_help
     dd fc_cmd_true_name, fc32_cmd_true
     dd fc_cmd_false_name, fc32_cmd_false
     dd fc_cmd_echo_name, fc32_cmd_echo
@@ -18,7 +19,8 @@ fc_basic_registry:
     dd fc_cmd_mv_name, fc32_cmd_mv
     dd fc_cmd_uptime_name, fc32_cmd_uptime
     dd fc_help_name_head, fc32_cmd_head
-fc_basic_registry_count = 17
+    dd fc_help_name_hostname, fc32_cmd_hostname
+fc_basic_registry_count = 19
 else
 fc_basic_registry:
     dq fc_cmd_true_name, fc_cmd_true
